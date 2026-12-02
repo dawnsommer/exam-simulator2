@@ -60,12 +60,19 @@
     if(m.explanations!==undefined)validateExplanations(m.explanations);
     return m;
   }
+  // An answer-key correction may change `correct` only when the revised raw question is stamped
+  // answerKeyCorrection:{to:'<letter>'} naming the new key; choices must still be unchanged.
+  function keyFixed(raw,q){
+    const list=(raw&&raw.blocks||[{questions:raw&&raw.questions}]).flatMap(x=>Array.isArray(x)?x:((x&&(x.questions||x.items))||[]));
+    const r=list.find(x=>x&&x.qid===q.qid),to=r&&r.answerKeyCorrection&&String(r.answerKeyCorrection.to||'').trim().toUpperCase();
+    return !!to&&Number.isInteger(q.correct)&&to===String.fromCharCode(65+q.correct);
+  }
   // Preserve installed block/question order so positional legacy/retest/shuffle views remain valid.
   function compatibleBank(oldRaw,nextRaw,normalize,hasProgress){
     const next=clone(nextRaw),a=normalize(oldRaw),b=normalize(nextRaw);
     if(Number(a.qidSchemaVersion)===1){
       if(Number(b.qidSchemaVersion)!==1||a.formUid!==b.formUid)throw new Error('A permanent form identity cannot be removed or changed.');
-      if(!hasProgress){const known=new Map(a.blocks.flatMap(x=>x.questions).map(q=>[q.qid,q]));for(const q of b.blocks.flatMap(x=>x.questions)){const old=known.get(q.qid);if(old&&(stable(old.choices)!==stable(q.choices)||old.correct!==q.correct))throw new Error('Choices or correct answer changed for permanent question '+q.qid+'.');}return next;}
+      if(!hasProgress){const known=new Map(a.blocks.flatMap(x=>x.questions).map(q=>[q.qid,q]));for(const q of b.blocks.flatMap(x=>x.questions)){const old=known.get(q.qid);if(old&&(stable(old.choices)!==stable(q.choices)||old.correct!==q.correct&&!keyFixed(nextRaw,q)))throw new Error('Choices or correct answer changed for permanent question '+q.qid+'.');}return next;}
     }
     if(!hasProgress)return next;
     if(Number(a.qidSchemaVersion)!==1||Number(b.qidSchemaVersion)!==1){
@@ -77,7 +84,7 @@
     const qa=a.blocks.flatMap(x=>x.questions),qb=b.blocks.flatMap(x=>x.questions),map=new Map();
     for(const q of qb){if(!q.qid||map.has(q.qid))throw new Error('Missing or duplicate permanent question ID.');map.set(q.qid,q);}
     if(qa.length!==qb.length||new Set(qa.map(q=>q.qid)).size!==qa.length)throw new Error('The revised question set differs from saved progress.');
-    for(const q of qa){const n=map.get(q.qid);if(!n||stable(q.choices)!==stable(n.choices)||q.correct!==n.correct)throw new Error('Question '+(q.qid||'?')+' changed its identity, choices, or correct answer.');}
+    for(const q of qa){const n=map.get(q.qid);if(!n||stable(q.choices)!==stable(n.choices)||(q.correct!==n.correct&&!keyFixed(nextRaw,n)))throw new Error('Question '+(q.qid||'?')+' changed its identity, choices, or correct answer.');}
     const rawQuestions=(next.blocks||[{questions:next.questions}]).flatMap(x=>Array.isArray(x)?x:(x.questions||x.items||[])),rawMap=new Map(rawQuestions.map(q=>[q.qid,q]));
     next.blocks=(oldRaw.blocks||a.blocks).map(block=>({...(!Array.isArray(block)?clone(block):{}),questions:(Array.isArray(block)?block:(block.questions||block.items||[])).map(q=>clone(rawMap.get(q.qid)||map.get(q.qid)))}));
     delete next.questions;return next;
