@@ -38,6 +38,11 @@
 
   const ls = {get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  // the on/off switch still works when the browser storage is full: the choice is then kept in memory until a reload
+  let offMem = null;
+  const isOff = () => (offMem != null ? offMem : ls.get(OFF)) === '1';
+  const setOff = v => { offMem = ls.set(OFF, v) ? null : v; };
+  window.addEventListener('stepsim:storage-freed', () => { if(offMem != null) setOff(offMem); });
   const byId = id => document.getElementById(id);
   const I = {
     bolt: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2 4 13.5h6L9.5 22 20 9.5h-6.2L13.5 2z"/></svg>',
@@ -190,7 +195,7 @@
   // null unless a question is open in Review mode. Reads the same globals item-code.js and rapid-review.js read.
   function ctx(){
     try{
-      if(ls.get(OFF) === '1' || !reviewMode) return null;
+      if(isOff() || !reviewMode) return null;
       const scr = byId('examScreen'), ws = byId('workspace');
       if(!scr || !ws || scr.classList.contains('hidden') || !ws.querySelector('.question-stack')) return null;
       const block = Number(blockPointer) + 1, item = Number(state.current) + 1;
@@ -802,7 +807,7 @@
   /* Settings page (Settings > Review screen > Tools): one row in thunder-ui's shadow mount. Same key as the exam Settings menu row. */
   function paintSetting(){
     const panel = byId('settingsPanel'); if(!panel) return;
-    const on = ls.get(OFF) !== '1';
+    const on = !isOff();
     const m = panel.querySelector('#tuSettings [data-tu-mount="shadow"]') || document.querySelector('#tuSettings [data-tu-mount="shadow"]');
     if(m){
       let sw = m.querySelector('#tslSetSwitch');
@@ -816,15 +821,16 @@
   }
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('#tslSetSwitch'); if(!b) return;
-    e.preventDefault(); if(ls.get(OFF) === '1') window.ShadowLogger.enable(); else window.ShadowLogger.disable();
+    e.preventDefault(); if(isOff()) window.ShadowLogger.enable(); else window.ShadowLogger.disable();
   });
   let setQueued = false;
   const queueSetting = () => { if(setQueued) return; setQueued = true; setTimeout(() => { setQueued = false; paintSetting(); }, 0); };
   function watchSettings(){ const p = byId('settingsPanel'); if(p){ new MutationObserver(queueSetting).observe(p, {childList: true, subtree: true}); queueSetting(); } }
   window.ShadowLogger = {
     version: '2.0', tsv, data: () => JSON.parse(JSON.stringify(db)), refresh: schedule,
-    get on(){ return ls.get(OFF) !== '1'; },
-    enable(){ ls.set(OFF, '0'); schedule(); paintSetting(); }, disable(){ ls.set(OFF, '1'); schedule(); paintSetting(); },
+    get on(){ return !isOff(); },
+    get unsaved(){ return offMem != null; },
+    enable(){ setOff('0'); schedule(); paintSetting(); }, disable(){ setOff('1'); schedule(); paintSetting(); },
     clear(){ clearTimeout(noteTimer); noteTimer = 0; const n = note(); if(n && document.activeElement === n) n.blur(); noteTimer && clearTimeout(noteTimer); noteTimer = 0; dirty.clear(); Object.keys(db.forms).forEach(k => { const f = db.forms[k]; Object.keys(f.entries).forEach(c => { if(!f.entries[c].deleted) f.entries[c] = tomb(f.entries[c], f.entries[c]); }); dirty.add(k); fileDirty.add(fileIdOfBucket(k, f)); }); persist(); curKey = ''; if(sheet && sheetDraw) sheetDraw(); schedule(); },
     // Sync v3 (js/sync3-sync.js syncShadow) reads and writes the log files through these. write() merges, it never replaces.
     files: {
@@ -840,7 +846,7 @@
       }
     },
     // Exam Settings menu row, same markup as the item-code row (thunder-ui.js styles every .notes-preference row)
-    settingHtml(){ return '<label class="notes-preference shadow-logger-preference" title="ThunderShadow logger in Review mode"><span>ThunderShadow</span><input id="shadowLoggerToggle" type="checkbox" role="switch" ' + (ls.get(OFF) !== '1' ? 'checked' : '') + '></label>'; }
+    settingHtml(){ return '<label class="notes-preference shadow-logger-preference" title="ThunderShadow logger in Review mode"><span>ThunderShadow</span><input id="shadowLoggerToggle" type="checkbox" role="switch" ' + (!isOff() ? 'checked' : '') + '></label>'; }
   };
   document.addEventListener('change', e => { if(e.target && e.target.id === 'shadowLoggerToggle'){ if(e.target.checked) window.ShadowLogger.enable(); else window.ShadowLogger.disable(); } });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { start(); watchSettings(); }); else { start(); watchSettings(); }

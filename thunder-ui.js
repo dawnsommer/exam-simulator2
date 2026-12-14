@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 76;
+  const TU_RELEASE = 77;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -3120,6 +3120,53 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const hint = IPAD ? 'Forms, progress, Qbank and sync records in this browser. Google Drive backups and exported files are kept; reconnect Backup &amp; sync afterwards to restore.' : 'Forgets the DATA folder link and other records kept in this browser. Files in your DATA folder are not touched.';
     return setGroup('danger', 'Danger zone', setRow('Delete data on this device', hint, `<button type="button" class="tu-btn small outline tu-danger" data-tu-wipe${wipeBusy ? ' disabled' : ''}>${wipeBusy ? 'Deleting…' : 'Delete data'}</button>`), '', true);
   }
+  /* Local only: test saves left in the browser storage (about 5 MB, shared by every setting). "old" = saves from versions before the
+     DATA folder, which nothing here reads any more; "paused" = a suspended Quick Import test, still resumable, so it is asked about separately.
+     A backup file comes first, and an entry is deleted only when it is still exactly what went into that file. */
+  const SAVE_KEY = 'StepExamSimulatorV7::';
+  let spaceCache = null, spaceBusy = false;
+  const mbText = n => (n / 1048576).toFixed(1) + ' MB';
+  function spaceInfo(fresh){
+    if(!fresh && spaceCache && Date.now() - spaceCache.at < 5000) return spaceCache;
+    const r = {at: Date.now(), total: 0, old: [], paused: []};
+    try{ Object.keys(localStorage).forEach(k => { const v = localStorage.getItem(k) || '', size = k.length + v.length; r.total += size;
+      if(k.startsWith(SAVE_KEY)) r[k.endsWith('::SUSPENDED_TEMP') ? 'paused' : 'old'].push({k, v, size}); }); }catch(e){}
+    r.sum = l => l.reduce((n, x) => n + x.size, 0);
+    return spaceCache = r;
+  }
+  function spaceRow(){
+    if(IPAD) return '';
+    const s = spaceInfo(), n = s.old.length + s.paused.length;
+    const what = [s.old.length ? s.old.length + ' old test save' + (s.old.length > 1 ? 's' : '') : '', s.paused.length ? s.paused.length + ' paused Quick Import test' + (s.paused.length > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
+    return setRow('Browser storage', mbText(s.total) + ' of about 5 MB used' + (n ? ' · ' + what + ' take ' + mbText(s.sum(s.old.concat(s.paused))) : ' · nothing to clean up'),
+      n ? `<button type="button" class="tu-btn small outline" data-tu-space${spaceBusy ? ' disabled' : ''}>Free up space…</button>` : '');
+  }
+  function saveLine(x){
+    let d = null; try{ d = JSON.parse(x.v); }catch(e){}
+    const t = d && typeof d.updatedAt === 'string' ? new Date(d.updatedAt) : null, name = d && (d.title || d.libraryFormId);
+    return '• ' + String(name || 'Unnamed test').slice(0, 60) + (t && !isNaN(t) ? ' · ' + t.toLocaleDateString() : '') + ' · ' + mbText(x.size);
+  }
+  async function freeGroup(list, head, title){
+    const shown = list.slice(0, 8).map(saveLine).join('\n') + (list.length > 8 ? '\n… and ' + (list.length - 8) + ' more' : '');
+    if(!await appConfirm(head + '\n\n' + shown + '\n\nA backup file is downloaded first.', {title, okText:'Download backup'})) return 0;
+    const z = v => String(v).padStart(2, '0'), d = new Date(), name = 'BROWSER_SAVES_BACKUP_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.json';
+    const url = URL.createObjectURL(new Blob([JSON.stringify({type:'StepBrowserSavesBackup', version:1, createdAt:d.toISOString(), entries:Object.fromEntries(list.map(x => [x.k, x.v]))})], {type:'application/json'}));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if(!await appConfirm('Check that this file is in your Downloads folder:\n' + name + '\n\nThen delete ' + (list.length > 1 ? 'these ' + list.length + ' saves' : 'this save') + ' from the browser? Your DATA folder and settings are not touched.', {title, okText:'Delete', danger:true})) return 0;
+    let freed = 0;
+    list.forEach(x => { try{ if(localStorage.getItem(x.k) === x.v){ localStorage.removeItem(x.k); freed += x.size; } }catch(e){} });
+    return freed;
+  }
+  async function freeSpace(){
+    if(IPAD || spaceBusy || typeof appConfirm !== 'function') return;
+    spaceBusy = true; scheduleSettings(true);
+    try{
+      const s = spaceInfo(true); let freed = 0;
+      if(s.old.length) freed += await freeGroup(s.old, 'Saves from old versions. This app no longer reads them; form progress is in your DATA folder.', 'Old test saves');
+      if(s.paused.length) freed += await freeGroup(s.paused, 'Paused Quick Import tests. After deleting, they can no longer be resumed.', 'Paused Quick Import tests');
+      if(freed) window.dispatchEvent(new CustomEvent('stepsim:storage-freed'));   // settings kept in memory are saved now
+    }finally{ spaceBusy = false; spaceCache = null; scheduleSettings(true); }
+  }
   let wipeBusy = false;
   async function wipeDeviceData(){
     if(wipeBusy) return;
@@ -3167,7 +3214,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const qidChip = !q.card ? chipHtml('Loading…') : q.ok ? chipHtml('✓ All forms have IDs', 'ok') : q.scanned ? chipHtml(n > 0 ? n + ' need IDs' : 'Qbank needs IDs', 'warn') : chipHtml('Not scanned');
     const box = legacyIn('.fu-admin'); if(box) setUi.adminUnlocked = !!box.querySelector('[data-fu="lock"]');
     const adminOn = adminAvail(), qidOpen = !!setUi.open.qid, adminOpen = !!setUi.open.admin;
-    const maint = setGroup('maintenance', 'Maintenance',
+    const maint = setGroup('maintenance', 'Maintenance', spaceRow() +
       (byId('scanDataFolderBtn') ? setRow('Rebuild library index', 'Rescan forms if the library looks wrong', '<button type="button" class="tu-btn small outline" data-tu-proxy="scanDataFolderBtn">Rebuild</button>') : '') +
       (byId('exportCatalogBtn') ? setRow('Save library index', 'Download catalog.json', '<button type="button" class="tu-btn small outline" data-tu-proxy="exportCatalogBtn">Save</button>') : '') +
       openRow('qid', 'Question ID migration', 'One-time tool, only on your main device', qidChip, qidOpen) + (qidOpen ? `<div class="tu-setsub" data-tu-sub="qid">${q.card ? advancedBody() : '<p class="tu-subnote">Loading the migration tools…</p>'}</div>` : '') +
@@ -3193,6 +3240,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     ['review', 'Arrange tabs', 'tab placement customize tabs beside under exhibit move', {expand:true}],
     ['review', 'Rule + Trap first', 'rule trap first rapid tested'],
     ['review', 'Alee’s OCD Switch', 'alee ocd tighter compact explanation spacing'],
+    ['review', 'Rapid rule + Trap tested', 'rapid review rule trap tested why pulled replace explanation'],
     ['review', 'ThunderShadow logger', 'shadow logger log error code tsv export'],
     ['review', 'Rapid Review data', 'rapid review data update check explanations'],
     ['qbank', 'Qbanks', 'banks import zip json add files retag rename export remove built-in visibility show hide'],
@@ -3205,6 +3253,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     ['device', 'Version', 'version update reload about app release', {m:'ThunderUSMLE'}],
     ['device', 'Backup & sync', 'google drive progress zip full library move devices cloud sync backup data folder'],
     ['device', 'Privacy policy', 'privacy policy', {ipad:true}],
+    ['device', 'Browser storage', 'free up space full storage clean old saves local', {local:true}],
     ['device', 'Rebuild library index', 'scan data folder rescan forms index', {need:'scanDataFolderBtn'}],
     ['device', 'Save library index', 'catalog export json', {need:'exportCatalogBtn'}],
     ['device', 'Question ID migration', 'qid scan backup migrate verify restore baseline ids', {open:'qid'}],
@@ -3216,7 +3265,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const toks = setUi.q.toLowerCase().split(/\s+/).filter(Boolean);
     return SET_INDEX.map((h, i) => [h, i]).filter(([h]) => {
       const o = h[3] || {};
-      if(o.ipad && !IPAD) return false; if(o.need && !byId(o.need)) return false;
+      if(o.ipad && !IPAD || o.local && IPAD) return false; if(o.need && !byId(o.need)) return false;
       const hay = (h[1] + ' ' + h[2] + ' ' + setPaneLabel(h[0])).toLowerCase();
       return toks.every(t => hay.includes(t));
     });
@@ -3529,6 +3578,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     if(t.hasAttribute('data-tu-reset')){ legacyDo('qbank', () => clickLegacy('#settingsPanel [data-v9="settings-reset-qbank"]')); return; }
     if(ds.tuQid){ if(ds.tuQid === 'backup') setUi.qidBackup = false; clickLegacy(`#qidMigrationCard [data-qid-action="${ds.tuQid}"]`); scheduleSettings(true); return; }
     if(t.hasAttribute('data-tu-gosync')){ openSyncPage(); return; }
+    if(t.hasAttribute('data-tu-space')){ freeSpace(); return; }
     if(t.hasAttribute('data-tu-wipe')){ wipeDeviceData(); return; }
     if(ds.tuAdminact) return adminAct(ds.tuAdminact, t);
     if(ds.tuColl){ setUi.open[ds.tuColl] = !setUi.open[ds.tuColl]; scheduleSettings(); return; }

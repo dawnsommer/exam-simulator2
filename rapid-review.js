@@ -5,9 +5,23 @@
 (function(){
   'use strict';
   const LT = 'ABCDEFGHIJKLMNOP';
-  const PREF = 'stepReviewTabDefault', PLACE = 'stepReviewPlacement', LAYOUT = 'StepExamReviewExplanationLayout', ZOOM = 'stepRapidZoom', RULEFIRST = 'stepRuleTrapFirst', OCD = 'stepAleeOcd';
+  const PREF = 'stepReviewTabDefault', PLACE = 'stepReviewPlacement', LAYOUT = 'StepExamReviewExplanationLayout', ZOOM = 'stepRapidZoom', RULEFIRST = 'stepRuleTrapFirst', OCD = 'stepAleeOcd', RRT = 'stepRapidRuleTrap';
   let rrOn = false, sideTab = 'exp', raf = 0, autoKey = null, sub = 'over', setHint = '', wantTopic = false;
-  const ls = {get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} }};
+  // a full (or blocked) browser storage must not make the switches dead: the value is then kept in memory until a reload, and Settings says so
+  const lsMem = new Map();
+  const ls = {
+    get: k => { if(lsMem.has(k)) return lsMem.get(k); try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set: (k, v) => { try{ localStorage.setItem(k, v); lsMem.delete(k); }catch(e){ lsMem.set(k, String(v)); } }
+  };
+  window.addEventListener('stepsim:storage-freed', () => { [...lsMem].forEach(([k, v]) => ls.set(k, v)); schedule(); });
+  // "" while everything saves; otherwise one line with the size and the biggest entries (names only, nothing is deleted)
+  function storageNote(){
+    if(![PREF, PLACE, LAYOUT, RULEFIRST, OCD, RRT].some(k => lsMem.has(k)) && !(window.ShadowLogger && window.ShadowLogger.unsaved)) return '';
+    let a = []; try{ a = Object.keys(localStorage).map(k => [k, k.length + (localStorage.getItem(k) || '').length]).sort((x, y) => y[1] - x[1]); }catch(e){}
+    const mb = n => (n / 1048576).toFixed(1) + ' MB', sum = a.reduce((n, x) => n + x[1], 0);
+    return 'Could not save: this browser\u2019s storage for the app is ' + (sum > 1048576 ? 'full (' + mb(sum) + ')' : 'blocked or full') + '. Changes here work now but are lost on reload.'
+      + (sum > 1048576 ? ' Biggest: ' + a.slice(0, 3).map(x => x[0].slice(0, 60) + ' ' + mb(x[1])).join(', ') + '.' + (isIpad() ? '' : ' To fix it: App & data \u2192 Browser storage \u2192 Free up space.') : '');
+  }
   const getPref = () => ls.get(PREF) === 'rapid' ? 'rapid' : 'explanation';
   const getLayout = () => { try{ return getReviewExplanationLayout(); }catch(e){ return ls.get(LAYOUT) === 'below' ? 'below' : 'split'; } };
   // Below layout: where Explanation and Rapid Review go. One of them always stays under the question.
@@ -30,11 +44,11 @@
   const css = `
 .rr-pane{--rr-bg:#fff;--rr-s:#f5f5f4;--rr-b:#dcdcd8;--rr-b2:#ebebe8;--rr-t:#1b1b1a;--rr-m:#6b6b68;--rr-sub:#434b57;
 --rr-okbg:#eef6e4;--rr-okb:#97c459;--rr-okt:#27500a;--rr-okf:#3b6d11;--rr-badbg:#fdf0f0;--rr-badb:#f09595;--rr-badt:#791f1f;--rr-badf:#a32d2d;
---rr-wbg:#fbf1df;--rr-wb:#d98a14;--rr-wt:#633806;--rr-abg:#eef5fc;--rr-ab:#85b7eb;--rr-at:#0c447c;--rr-segbg:#efefec;--rr-segon:#fff;
+--rr-wbg:#fbf1df;--rr-wb:#d98a14;--rr-wt:#633806;--rr-rtt:#4a3206;--rr-abg:#eef5fc;--rr-ab:#85b7eb;--rr-at:#0c447c;--rr-segbg:#efefec;--rr-segon:#fff;
 background:var(--rr-bg);color:var(--rr-t);font-family:var(--rr-ff,Arial,Helvetica,sans-serif);font-size:calc(var(--rr-fs,16px) * var(--rr-z,1));line-height:var(--rr-lh,1.45);padding:0 14px 16px;overflow:auto;flex:1 1 auto;min-height:0;text-align:left;container-type:inline-size}
 .rr-pane.rr-dark{--rr-bg:#000;--rr-t:#f0f0ee;--rr-m:#b4b4ae;--rr-sub:#d6dde6;--rr-b:#44454b;--rr-b2:#34353a;--rr-s:rgba(255,255,255,.05);
 --rr-okbg:rgba(110,180,60,.16);--rr-okb:#6fa83a;--rr-okt:#c8e6a0;--rr-okf:#5f9a25;--rr-badbg:rgba(230,80,80,.16);--rr-badb:#d05a5a;--rr-badt:#ffc9c9;--rr-badf:#e05555;
---rr-wbg:rgba(230,160,40,.14);--rr-wb:#d39a3a;--rr-wt:#ffd38a;--rr-abg:transparent;--rr-ab:#5aa0e6;--rr-at:#a9d0f7;--rr-segbg:rgba(255,255,255,.07);--rr-segon:rgba(255,255,255,.16)}
+--rr-wbg:rgba(230,160,40,.14);--rr-wb:#d39a3a;--rr-wt:#ffd38a;--rr-rtt:#ffe6bd;--rr-abg:transparent;--rr-ab:#5aa0e6;--rr-at:#a9d0f7;--rr-segbg:rgba(255,255,255,.07);--rr-segon:rgba(255,255,255,.16)}
 .rr-pane *{box-sizing:border-box;transition:none!important;animation:none!important}
 .rr-pane :is(.rr-nm,.rr-ans,.rr-tag,.rr-ht .k,.rr-lab,.rr-task,.rr-sub.on,.rr-l,.rr-arrow,.rr-fit .g,.rr-lure i,.rr-mx .k,.rr-colh,.rr-pw-n,.rr-pw-t,.rr-pw-k,.rr-pw-if,.rr-pw-tag){font-family:var(--rr-ffb,inherit)}
 .rr-pane .rr-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--rr-bg);border-bottom:1px solid var(--rr-b);margin:0 -14px 4px;padding:10px 14px 9px}
@@ -62,7 +76,12 @@ background:var(--rr-bg);color:var(--rr-t);font-family:var(--rr-ff,Arial,Helvetic
 .rr-cl.key::before{content:"★ ";color:var(--rr-okf)}
 .rr-mg-why{margin-top:6px;padding-top:5px;border-top:1px dashed var(--rr-ab)}
 .rr-mg-k{font-size:.72em;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--rr-okt);margin-right:6px}
-.rr-pane :is(.rr-mg-k,.rr-br-if,.rr-br-a,.rr-br .rr-l){font-family:var(--rr-ffb,inherit)}
+/* "Rapid rule + Trap tested" switch: same look as the revision book's .rtA rows (_draft_pappen_book/pbook.css) */
+.rr-rt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.18em .5em;align-items:baseline;margin-top:6px;padding-top:5px;border-top:1px dashed var(--rr-ab)}
+.rr-rt-k{font-size:.72em;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:var(--rr-at)}
+.rr-rt-k.t{color:var(--rr-wt)}
+.rr-rt-v.t{color:var(--rr-rtt)}
+.rr-pane :is(.rr-mg-k,.rr-rt-k,.rr-rt-v b,.rr-br-if,.rr-br-a,.rr-br .rr-l){font-family:var(--rr-ffb,inherit)}
 .rr-br{border-top:1px solid var(--rr-b2)}
 .rr-br-r{display:grid;grid-template-columns:1.55em minmax(0,1fr);gap:0 9px;padding:5px 8px;border-bottom:1px solid var(--rr-b2);border-left:3px solid transparent;align-items:start}
 .rr-br-r.me{background:var(--rr-badbg);border-left-color:var(--rr-badb);border-bottom-color:transparent;border-radius:6px}
@@ -375,11 +394,25 @@ ${hlHideCss()}
   // "clue + clue + **key clue** -> answer": one chip per clue. With " + " in the text, chips split ONLY on " + " (a comma stays inside its chip);
   // without it, the older ", " or " + " split ("20,000" stays whole). A chip wrapped in ** is a deciding clue (starred, asterisks stripped).
   // The hinge field is the Why line inside the box.
-  function callHtml(it){
+  // "Rapid rule + Trap tested" switch (Settings > Review > Rapid Review): the form's own Rapid rule and Trap tested replace the
+  // Why line and the Trap / "Why X pulled you" line, like the revision book's switch. Fields are looked up in the order the
+  // explanation uses. A question with neither keeps the normal lines (null).
+  const rrtOn = () => ls.get(RRT) === '1';
+  function ruleTrapOf(q){
+    if(!rrtOn()) return null;
+    const ep = q.explanationPanel || {}, l4 = ep.layer4 || ep.layer_4 || {};
+    const get = keys => { for(const o of [ep, l4, q]) for(const k of keys) if(typeof o[k] === 'string' && o[k].trim()) return o[k].trim(); return ''; };
+    const rule = get(['rapidRule', 'rapid_rule', 'rule']), trap = get(['trapTested', 'trap_tested', 'trap']);
+    return rule || trap ? {rule, trap} : null;
+  }
+  // real tags only are dropped: "<7.25 ... >50" is text
+  const rtText = s => mdb(s.replace(/<\/?[a-z][^>]*>/gi, ''));
+  const rtHtml = rt => `<div class="rr-rt">${rt.rule ? `<span class="rr-rt-k">Rule</span><span class="rr-rt-v">${rtText(rt.rule)}</span>` : ''}${rt.trap ? `<span class="rr-rt-k t">Trap</span><span class="rr-rt-v t">${rtText(rt.trap)}</span>` : ''}</div>`;
+  function callHtml(it, rt){
     const parts = String(it.boardCall || '').replace(/\.\s*$/, '').split(/\s*(?:->|→)\s*/), ans = parts.length > 1 ? parts.pop().replace(/\*\*/g, '').trim() : '';
     const lhs = parts.join(' → '), chips = / \+ /.test(lhs) ? lhs.split(/\s+\+\s+/) : lhs.split(/,\s+|\s+\+\s+/);
     const left = chips.map(x => { x = x.trim(); const key = /^\*\*[\s\S]+\*\*$/.test(x); return `<span class="rr-cl${key ? ' key' : ''}">${esc(x.replace(/\*\*/g, ''))}</span>`; }).join('<span class="rr-plus">+</span>');
-    const why = typeof it.hinge === 'string' && it.hinge.trim() ? `<div class="rr-mg-why"><span class="rr-mg-k">Why</span>${esc(it.hinge)}</div>` : '';
+    const why = rt ? rtHtml(rt) : typeof it.hinge === 'string' && it.hinge.trim() ? `<div class="rr-mg-why"><span class="rr-mg-k">Why</span>${esc(it.hinge)}</div>` : '';
     return `<div class="rr-call">${it.task ? `<span class="rr-task">${esc(it.task)}</span>` : ''}<div class="rr-flow">${left}${ans ? `<span class="rr-arrow">→</span><span class="rr-ans">${esc(ans)}</span>` : ''}</div>${why}</div>`;
   }
   // branches: [{opt, if, then, step?}] -> valid rows only (object with non-empty if + then), the pick's row first (tinted, tagged) after a wrong pick.
@@ -457,8 +490,9 @@ ${hlHideCss()}
         mid = `<div class="rr-lab">${wrong ? 'Answer vs your pick' : 'Answer'}</div>${shown.map(i => optRow(q, it, i, pick, cor, false)).join('')}`
           + (rest.length ? `<button type="button" class="rr-more" data-rr-sub="opt">${rest.join(', ')}: compare on the Options tab →</button>` : '');
       }
-      body = callHtml(it)
-        + `<div class="rr-ht t"><span class="k">${tempt ? 'Why ' + LT[pick] + ' pulled you' : 'Trap'}</span>${esc(tempt ? cap(tempt) + '.' : it.trap)}</div>`
+      const rt = ruleTrapOf(q);
+      body = callHtml(it, rt)
+        + (rt ? '' : `<div class="rr-ht t"><span class="k">${tempt ? 'Why ' + LT[pick] + ' pulled you' : 'Trap'}</span>${esc(tempt ? cap(tempt) + '.' : it.trap)}</div>`)
         + mid
         + (alg ? `<div class="rr-sec">${pathHtml(alg)}</div>` : '');
     }
@@ -485,16 +519,22 @@ ${hlHideCss()}
     let n, pos = 0; while((n = w.nextNode())){ out.push({n, s: pos, e: pos + n.nodeValue.length}); pos += n.nodeValue.length; }
     return out;
   }
+  // where a stored highlight sits in the text now on screen. The Overview text changes with the layout (older versions, the
+  // Rapid rule + Trap tested switch), so a record moves to the nearest copy of its own text; null = its text is not shown
+  function hlAt(r, text){
+    if(!r || typeof r.t !== 'string' || !r.t || !Number.isFinite(r.s) || !Number.isFinite(r.e)) return null;
+    if(text.slice(r.s, r.e) === r.t) return {s: r.s, e: r.e};
+    let best = -1; for(let i = text.indexOf(r.t); i >= 0; i = text.indexOf(r.t, i + 1)) if(best < 0 || Math.abs(i - r.s) < Math.abs(best - r.s)) best = i;
+    return best < 0 ? null : {s: best, e: best + r.t.length};
+  }
   function applyHL(pane){
     const root = pane.querySelector('.rr-hl-root'); if(!root) return;
     const list = hlGet(); if(!list.length) return;
     const text = hlNodes(root).map(x => x.n.nodeValue).join('');
     list.forEach(r => {
       const nodes = hlNodes(root);
-      // stored highlights from an older Overview layout: paint only a record that carries its text and finite offsets (it relocates by text below)
-      if(!r || typeof r.t !== 'string' || !r.t || !Number.isFinite(r.s) || !Number.isFinite(r.e)) return;
-      let s = r.s, e = r.e;
-      if(r.t && text.slice(s, e) !== r.t){ const i = text.indexOf(r.t); if(i < 0) return; s = i; e = i + r.t.length; }
+      const at = hlAt(r, text); if(!at) return;
+      const {s, e} = at;
       nodes.forEach(x => {
         const a = Math.max(s, x.s), b = Math.min(e, x.e); if(b <= a || !x.n.parentNode) return;
         let t = x.n; const o = a - x.s, l = b - a;
@@ -515,15 +555,16 @@ ${hlHideCss()}
     if(s == null || e == null) return; if(e < s){ const t = s; s = e; e = t; }
     while(s < e && /\s/.test(text[s])) s++; while(e > s && /\s/.test(text[e - 1])) e--;
     if(e <= s) return;
-    const merged = [];
-    hlGet().concat([{s, e}]).sort((x, y) => x.s - y.s).forEach(r => { const l = merged[merged.length - 1]; if(l && r.s <= l.e) l.e = Math.max(l.e, r.e); else merged.push({s: r.s, e: r.e}); });
-    merged.forEach(r => { r.t = text.slice(r.s, r.e); });
-    hlSet(merged); sel.removeAllRanges(); pane.dataset.sig = ''; schedule();
+    // highlights touching the new one merge into it; the others (also those whose text is not shown now) stay as stored
+    const rest = hlGet().map(r => ({r, at: hlAt(r, text)})); let hit;
+    while((hit = rest.findIndex(x => x.at && x.at.s <= e && x.at.e >= s)) >= 0){ const x = rest.splice(hit, 1)[0].at; s = Math.min(s, x.s); e = Math.max(e, x.e); }
+    hlSet(rest.map(x => x.r).concat([{s, e, t: text.slice(s, e)}])); sel.removeAllRanges(); pane.dataset.sig = ''; schedule();
   }
   function hlRemove(span){
     const root = span.closest('.rr-hl-root'), pane = root && root.closest('.rr-pane'), c = pane && curItem(); if(!c) return;
-    const x = hlNodes(root).find(y => span.contains(y.n)); if(!x) return;
-    hlSet(hlGet().filter(r => !(x.s >= r.s && x.s < r.e))); pane.dataset.sig = ''; schedule();
+    const nodes = hlNodes(root), x = nodes.find(y => span.contains(y.n)); if(!x) return;
+    const text = nodes.map(y => y.n.nodeValue).join('');
+    hlSet(hlGet().filter(r => { const at = hlAt(r, text); return !(at && x.s >= at.s && x.s < at.e); })); pane.dataset.sig = ''; schedule();
   }
   let hlTimer = 0;
   const hlSoon = () => { clearTimeout(hlTimer); hlTimer = setTimeout(hlFromSelection, 200); };
@@ -531,7 +572,7 @@ ${hlHideCss()}
 
   /* ---------- placing the tabs ---------- */
   function paint(pane, c, panel){
-    const pick = pickOf(), sig = c.q.qid + '|' + pick + '|' + sub + '|' + getZ() + '|' + spent() + '|' + hlSig();
+    const pick = pickOf(), sig = c.q.qid + '|' + pick + '|' + sub + '|' + getZ() + '|' + spent() + '|' + rrtOn() + '|' + hlSig();
     pane.style.setProperty('--rr-z', getZ());
     if(pane.dataset.sig !== sig){ const keep = pane.scrollTop; pane.innerHTML = render(c); pane.dataset.sig = sig; applyHL(pane); pane.scrollTop = keep; }
     const stem = document.getElementById('stem');
@@ -812,6 +853,7 @@ ${S} .rr-chip.first::before{content:"";width:7px;height:7px;border-radius:50%;ba
 ${S} .rr-chip small{font-size:12px;font-weight:600;color:var(--tu-on3)}
 ${S} .rr-hint{padding:0 18px 12px;font-size:12.5px;color:var(--tu-warn,#7d4b00)}
 ${S} .rr-hint:empty{display:none}
+${S} .rr-full{color:var(--tu-warn,#7d4b00);font-weight:600;overflow-wrap:anywhere;margin:0 0 14px}
 ${S} .tu-setseg button:disabled{cursor:default}
 ${S} .rr-link{all:unset;box-sizing:border-box;font:inherit;color:var(--tu-p);text-decoration:underline;cursor:pointer}
 ${S} .rr-link:disabled{cursor:default;opacity:.55}
@@ -857,7 +899,8 @@ ${S} .rr-link:focus-visible{outline:2px solid var(--tu-p);outline-offset:2px}
     const lay = (v, l) => `<button type="button" role="radio" aria-checked="${s.layout === v}" data-rr-lay="${v}">${l}</button>`;
     const first = (v, l) => `<button type="button" role="radio" aria-checked="${s.first === v}" data-rr-first="${v}"${s.together ? '' : ' disabled'}>${l}</button>`;
     const sw = (attr, on, label) => `<button type="button" class="tu-switch" role="switch" aria-checked="${on}" aria-label="${label}" ${attr}><i></i></button>`;
-    return `<div class="tu-setgroup" data-tu-group="layout"><h3 class="tu-grouph">Layout</h3><div class="tu-setcard">
+    const full = storageNote();
+    return `${full ? `<p class="tu-note rr-full" role="status">${esc(full)}</p>` : ''}<div class="tu-setgroup" data-tu-group="layout"><h3 class="tu-grouph">Layout</h3><div class="tu-setcard">
       <div class="tu-setrow"><div><b>Explanation position</b><span>${split ? 'Beside the question, as tabs' : 'Under the question'}</span></div><div class="tu-setctl rr-layctl"><div class="tu-setseg" role="radiogroup" aria-label="Explanation position">${lay('split', 'Beside')}${lay('below', 'Below')}</div><div class="rr-mini" aria-hidden="true">${wfHtml(s, s.layout, false)}</div></div></div>
       <div class="tu-setrow${s.together ? '' : ' rr-dim'}"><div><b>Opens first</b><span>${firstDesc}</span></div><div class="tu-setctl"><div class="tu-setseg" role="radiogroup" aria-label="Opens first">${first('exp', 'Explanation')}${first('rr', 'Rapid Review')}</div></div></div>
       <button type="button" class="tu-setrow tu-setlink" data-rr-arr aria-expanded="${arrOpen}"><div><b>Arrange tabs</b><span>${arrDesc}</span></div><span class="tu-chev"></span></button>${arrOpen ? `<div class="tu-setsub" data-rr-arrsub><div class="rr-place">${zone('side', 'Beside the question')}${zone('below', 'Under the question')}</div><div class="rr-hint">${esc(setHint)}</div></div>` : ''}
@@ -865,6 +908,9 @@ ${S} .rr-link:focus-visible{outline:2px solid var(--tu-p);outline-offset:2px}
     <div class="tu-setgroup" data-tu-group="explanation"><h3 class="tu-grouph">Explanation</h3><div class="tu-setcard">
       <div class="tu-setrow"><div><b>Rule + Trap first</b><span>Show Rapid rule and Trap tested at the top</span></div><div class="tu-setctl">${sw('data-rr-rf', ruleFirst(), 'Rule and Trap first')}</div></div>
       <div class="tu-setrow"><div><b>Alee’s OCD Switch</b><span>Tighter view: no choice spacing, Rule and Trap in one box</span></div><div class="tu-setctl">${sw('data-rr-ocd', ocdOn(), 'Alee’s OCD Switch')}</div></div>
+    </div></div>
+    <div class="tu-setgroup" data-tu-group="rapid"><h3 class="tu-grouph">Rapid Review</h3><div class="tu-setcard">
+      <div class="tu-setrow"><div><b>Rapid rule + Trap tested</b><span>From the explanation, in place of “Why” and “Trap / Why it pulled you”</span></div><div class="tu-setctl">${sw('data-rr-rrt', rrtOn(), 'Rapid rule and Trap tested in Rapid Review')}</div></div>
     </div></div>`;
   }
   function dataHtml(){
@@ -873,7 +919,7 @@ ${S} .rr-link:focus-visible{outline:2px solid var(--tu-p);outline-offset:2px}
   function addSettings(){
     const m = document.querySelector('#tuSettings [data-tu-mount="review"]');
     if(m){
-      const sig = [getLayout(), ls.get(PLACE), getPref(), ruleFirst(), ocdOn(), setHint, arrOpen, isPhone()].join('|');
+      const sig = [getLayout(), ls.get(PLACE), getPref(), ruleFirst(), ocdOn(), rrtOn(), setHint, arrOpen, isPhone(), lsMem.size, !!(window.ShadowLogger && window.ShadowLogger.unsaved)].join('|');
       let box = m.querySelector(':scope > [data-rr-set]');
       if(!box || box.dataset.sig !== sig){
         if(!box){ m.textContent = ''; box = document.createElement('div'); box.setAttribute('data-rr-set', ''); m.appendChild(box); }
@@ -920,6 +966,7 @@ ${S} .rr-link:focus-visible{outline:2px solid var(--tu-p);outline-offset:2px}
     if(zb){ const dz = Number(zb.getAttribute('data-rr-z')); ls.set(ZOOM, String(dz === 0 ? 1 : Math.max(0.8, Math.min(1.3, +(getZ() + 0.05 * dz).toFixed(2))))); schedule(); return; }
     if(t.closest('[data-rr-rf]')){ ls.set(RULEFIRST, ruleFirst() ? '0' : '1'); rerender(); schedule(); return; }
     if(t.closest('[data-rr-ocd]')){ ls.set(OCD, ocdOn() ? '0' : '1'); applyOcd(); applyHlHide(); if(!ocdOn()) rerender(); schedule(); return; }
+    if(t.closest('[data-rr-rrt]')){ ls.set(RRT, rrtOn() ? '0' : '1'); schedule(); return; }
     const lb = t.closest('[data-rr-lay]');
     if(lb){ setHint = ''; setLayout(lb.getAttribute('data-rr-lay')); schedule(); return; }
     const mv = t.closest('[data-rr-mv]');
