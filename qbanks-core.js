@@ -157,16 +157,18 @@
     return inStatuses(row, sel.statuses) && (!subs || subs.has(row.subject)) && (!syss || syss.has(row.system));
   }
   const pctOf = p => (p && p.c + p.w ? Math.round(100 * p.c / (p.c + p.w)) : null);
+  // Label order for subjects/systems: numbers compare by value, so "Day 2" comes before "Day 10".
+  const natCmp = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) || String(a).localeCompare(String(b));
   // sel.scopeBanks: ids of banks whose manifest asks for facetRules.systemsBySubject. While a subject selection
   // exists (non-empty), a system is listed only if it has a row from an unscoped bank or a scoped-bank row in a
   // selected subject; the others are hidden (not shown with 0). scoped = that rule hid or could hide something.
   function facets(rows, sel) {
     rows = rows || []; sel = sel || {};
-    const subjects = [...new Set(rows.map(r => r.subject))].sort();
+    const subjects = [...new Set(rows.map(r => r.subject))].sort(natCmp);
     const scope = toSet(sel.scopeBanks), pick = toSet(sel.subjects);
     const scoped = !!(scope && scope.size && pick && pick.size && rows.some(r => scope.has(r.bank)));
     const sysRows = scoped ? rows.filter(r => !scope.has(r.bank) || pick.has(r.subject)) : rows;
-    const systems = [...new Set(sysRows.map(r => r.system))].sort((a, b) => (a === UNASSIGNED) - (b === UNASSIGNED) || a.localeCompare(b));
+    const systems = [...new Set(sysRows.map(r => r.system))].sort((a, b) => (a === UNASSIGNED) - (b === UNASSIGNED) || natCmp(a, b));
     const subs = toSet(sel.subjects) || new Set(subjects), syss = toSet(sel.systems) || new Set(systems);
     const subCount = {}, sysCount = {}, subPerf = {}, sysPerf = {}, poolCount = {}, keys = [];
     subjects.forEach(s => { subCount[s] = 0; }); systems.forEach(s => { sysCount[s] = 0; });
@@ -398,5 +400,5 @@
   }
   const planMixSafe = (units, n, perBlock, opts) => wholeSetFallback(planMix(units, n, perBlock, opts), units, n, opts);
   const planRandomCappedSafe = (units, n, perBlock, opts) => wholeSetFallback(planRandomCapped(units, n, perBlock, opts), units, n, opts);
-  return { BLUEPRINT_STEP2, blueprintRow, clinicalSciencesOf, planMix: planMixSafe, planRandomCapped: planRandomCappedSafe, SYSTEMS, UNASSIGNED, BUILTIN_BANKS, normSystem, systemOf, subjectOf, suggestFromTopic, bankOf, statusOf, facets, matches, presets, mergeTags, fmtDuration };
+  return { natCmp, BLUEPRINT_STEP2, blueprintRow, clinicalSciencesOf, planMix: planMixSafe, planRandomCapped: planRandomCappedSafe, SYSTEMS, UNASSIGNED, BUILTIN_BANKS, normSystem, systemOf, subjectOf, suggestFromTopic, bankOf, statusOf, facets, matches, presets, mergeTags, fmtDuration };
 });

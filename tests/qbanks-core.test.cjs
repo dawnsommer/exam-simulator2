@@ -413,3 +413,11 @@ test('presets(m, defs): count follows the default block size, Exam block uses de
   const odd = Q.presets(m, { perBlock: 999, secs: 1 });
   assert.equal(odd.find(x => x.id === 'fresh').apply.count, 80); assert.equal(odd.find(x => x.id === 'sim').apply.secs, 15);
 });
+
+test('facets: numbered labels sort by value (Day 2 before Day 10), Unassigned last', () => {
+  const days = [1, 11, 12, 2, 20, 10, 30, 3].map((n, i) => ({ key: 'k' + i, bank: 'b', form: 'f', subject: 'Part ' + n, system: 'Day ' + n, status: 'unused' }));
+  const f = Q.facets([{ key: 'u', bank: 'b', form: 'f', subject: 'Part 1', system: Q.UNASSIGNED, status: 'unused' }, ...days], {});
+  assert.deepEqual(f.systems, ['Day 1', 'Day 2', 'Day 3', 'Day 10', 'Day 11', 'Day 12', 'Day 20', 'Day 30', Q.UNASSIGNED]);
+  assert.deepEqual(f.subjects, ['Part 1', 'Part 2', 'Part 3', 'Part 10', 'Part 11', 'Part 12', 'Part 20', 'Part 30']);
+  assert.notEqual(Q.natCmp('Day 1', 'Day 01'), 0);
+});

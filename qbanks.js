@@ -226,9 +226,9 @@ function bankStats(id) {
 }
 function sortKeys(keys, count, perf) {
   const k = keys.slice(), un = x => (x === UNAS ? 1 : 0);
-  if (S.sort === 'count') k.sort((a, b) => un(a) - un(b) || (count[b] || 0) - (count[a] || 0) || a.localeCompare(b));
-  else if (S.sort === 'weak') k.sort((a, b) => un(a) - un(b) || (pctOf(perf[a]) == null ? 101 : pctOf(perf[a])) - (pctOf(perf[b]) == null ? 101 : pctOf(perf[b])) || a.localeCompare(b));
-  else k.sort((a, b) => un(a) - un(b) || a.localeCompare(b));
+  if (S.sort === 'count') k.sort((a, b) => un(a) - un(b) || (count[b] || 0) - (count[a] || 0) || core().natCmp(a, b));
+  else if (S.sort === 'weak') k.sort((a, b) => un(a) - un(b) || (pctOf(perf[a]) == null ? 101 : pctOf(perf[a])) - (pctOf(perf[b]) == null ? 101 : pctOf(perf[b])) || core().natCmp(a, b));
+  else k.sort((a, b) => un(a) - un(b) || core().natCmp(a, b));
   return k;
 }
 function whyNot(m) { return !S.sel.size ? 'Select at least one bank' : !S.statuses.size ? 'Pick a question status' : !m.avail ? 'No questions match these filters' : ''; }
@@ -406,8 +406,8 @@ function sparkSvg(v, w, h, label) {
 function perfSummary(m) {
   const q = m.systems.map(k => { const p = m.sysPerf[k] || { c: 0, w: 0 }; return { name: k, pct: pctOf(p), n: p.c + p.w }; }).filter(x => x.n >= 10 && x.pct != null && x.name !== UNAS);
   if (q.length < 2) return null;
-  q.sort((a, b) => b.pct - a.pct || b.n - a.n || a.name.localeCompare(b.name));
-  return { best: q[0], worst: q.slice().sort((a, b) => a.pct - b.pct || b.n - a.n || a.name.localeCompare(b.name))[0] };
+  q.sort((a, b) => b.pct - a.pct || b.n - a.n || core().natCmp(a.name, b.name));
+  return { best: q[0], worst: q.slice().sort((a, b) => a.pct - b.pct || b.n - a.n || core().natCmp(a.name, b.name))[0] };
 }
 /* distinct subject / system counts of a test's own banks (all banks when it names none), cached per data set */
 let facetTotals = { d: null, by: {} };
@@ -491,11 +491,11 @@ function perfHtml(m) {
   const list = (title, keys, perf, kind, a) => `<div class="tq-card tq-ptabcard"><div class="tq-sech"><h2>${title}<em>${keys.length}</em></h2></div><table class="tq-ptab" aria-label="${title}"><tbody>
     ${keys.map(k => { const p = perf[k] || { n: 0, c: 0, w: 0 }, used = p.c + p.w, pct = pctOf(p);
       return `<tr data-a="pick" data-v="${a}|${esc(k)}" tabindex="0" role="button" aria-label="Practice ${esc(k)}" title="Practice ${esc(k)}"><td class="${k === UNAS ? 'tq-unas' : ''}">${esc(k)}</td><td style="color:${pctCol(pct)}!important">${pct == null ? '—' : pct + '%'}</td><td>${used}/${p.n}</td><td><div class="tq-pbar"><i style="width:${pct || 0}%;background:${pct == null ? 'transparent' : pctCol(pct)}"></i></div></td></tr>`; }).join('')}</tbody></table></div>`;
-  const bySys = m.systems.slice().sort((a, b) => { const pa = pctOf(m.sysPerf[a]), pb = pctOf(m.sysPerf[b]); return (pa == null ? 101 : pa) - (pb == null ? 101 : pb) || a.localeCompare(b); });
+  const bySys = m.systems.slice().sort((a, b) => { const pa = pctOf(m.sysPerf[a]), pb = pctOf(m.sysPerf[b]); return (pa == null ? 101 : pa) - (pb == null ? 101 : pb) || core().natCmp(a, b); });
   const sm = perfSummary(m);
   const chip = (cls, l, x, pick) => `<${pick ? 'button type="button" data-a="pick" data-v="sys|' + esc(x.name) + '" aria-label="Practice ' + esc(x.name) + '"' : 'div'} class="tq-psc ${cls}"><span>${l}</span><b>${esc(x.name)}</b><em style="color:${pctCol(x.pct)}!important">${x.pct}% · ${fmt(x.n)} answered</em></${pick ? 'button' : 'div'}>`;
   const summary = `<div class="tq-psum">${sm ? chip('tq-psc-b', 'Strongest system', sm.best, false) + chip('tq-psc-w', 'Weakest system', sm.worst, true) : '<div class="tq-psc tq-psc-n"><span>Strongest and weakest</span><em>Answer at least 10 questions in two systems to see them here.</em></div>'}</div>`;
-  return `${summary}<div class="tq-perf">${list('By subject', m.subjects.slice().sort((a, b) => a.localeCompare(b)), m.subPerf, 'Subject', 'sub')}${list('By system · weakest first', bySys, m.sysPerf, 'System', 'sys')}</div>
+  return `${summary}<div class="tq-perf">${list('By subject', m.subjects.slice().sort(core().natCmp), m.subPerf, 'Subject', 'sub')}${list('By system · weakest first', bySys, m.sysPerf, 'System', 'sys')}</div>
     <p class="tq-foot">Numbers come from your answers in the selected banks (${trackNow() === 'forms' ? 'form attempts' : 'Qbank tests'}). Tap a row to build a test on just that subject or system in those banks (unused + incorrect).</p>`;
 }
 
