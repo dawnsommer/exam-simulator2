@@ -18,6 +18,9 @@ const core = () => root.ThunderQbanksCore;
 const bridge = () => root.StepLibraryBridge || null;
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
 
+/* Hide scores (score-privacy.js). missPool(): the ticked statuses single out answered questions, so the number of matches is the number of misses or hits */
+const hid = () => !!(root.ScorePrivacy && root.ScorePrivacy.on());
+const missPool = () => hid() && ['incorrect', 'omitted', 'correct'].some(k => S.statuses.has(k)) && !['unused', 'incorrect', 'omitted', 'correct'].every(k => S.statuses.has(k));
 const tick = '<svg class="tq-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
 const chev = '<svg class="tq-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const ic = (d, s, sw, fill) => `<svg class="tq-ico" width="${s || 18}" height="${s || 18}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -79,7 +82,7 @@ const PULL_LABEL = { mix: 'Exam mix', random: 'Random', order: 'Form order' };
 function pullSub() { return S.pull === 'mix' ? `USMLE Step 2 CK spread · ${S.perBlock} per block` : S.pull === 'random' ? 'Random, no system over its USMLE max' : 'In form order'; }
 const PV = { key: '', res: null, seq: 0, t: 0 };
 function pvInner() {
-  if (S.pull === 'order' || !PV.res) return '';
+  if (S.pull === 'order' || !PV.res || missPool()) return '';
   const r = PV.res, pb = r.perBlock || {}, C = core(), rows = (C && C.BLUEPRINT_STEP2 && C.BLUEPRINT_STEP2.rows) || [];
   const lab = id => { if (id === 'none') return 'Untagged'; const x = rows.find(y => y.id === id); return x ? (x.short || x.label || id) : id; };
   const ids = Object.keys(pb).filter(k => pb[k] > 0).sort((a, b) => pb[b] - pb[a] || (rows.findIndex(x => x.id === a) - rows.findIndex(x => x.id === b)));
@@ -226,14 +229,18 @@ function bankStats(id) {
 }
 function sortKeys(keys, count, perf) {
   const k = keys.slice(), un = x => (x === UNAS ? 1 : 0);
-  if (S.sort === 'count') k.sort((a, b) => un(a) - un(b) || (count[b] || 0) - (count[a] || 0) || core().natCmp(a, b));
-  else if (S.sort === 'weak') k.sort((a, b) => un(a) - un(b) || (pctOf(perf[a]) == null ? 101 : pctOf(perf[a])) - (pctOf(perf[b]) == null ? 101 : pctOf(perf[b])) || core().natCmp(a, b));
+  const how = hid() && (S.sort === 'weak' || missPool()) ? 'az' : S.sort;
+  if (how === 'count') k.sort((a, b) => un(a) - un(b) || (count[b] || 0) - (count[a] || 0) || core().natCmp(a, b));
+  else if (how === 'weak') k.sort((a, b) => un(a) - un(b) || (pctOf(perf[a]) == null ? 101 : pctOf(perf[a])) - (pctOf(perf[b]) == null ? 101 : pctOf(perf[b])) || core().natCmp(a, b));
   else k.sort((a, b) => un(a) - un(b) || core().natCmp(a, b));
   return k;
 }
+/* with a hidden pool the size asked for is shown, never the size found (Generate still takes what there is) */
+const shownN = m => (missPool() ? S.want : m.count);
 function whyNot(m) { return !S.sel.size ? 'Select at least one bank' : !S.statuses.size ? 'Pick a question status' : !m.avail ? 'No questions match these filters' : ''; }
 function autoName() { return `${[...S.sel].map(id => (bankById(id) || { name: id }).name).join(' + ') || 'Qbank'} · ${S.mode === 'tutor' ? 'Tutor' : 'Timed'} · ${new Date().toLocaleDateString()}`; }
 function summary(m) {
+  if (missPool()) return 'Up to ' + plural(S.want, 'question') + ' · saved to Qbank history';
   const b = Math.max(1, Math.ceil(m.count / Math.max(1, S.perBlock)));
   return `${plural(b, 'block')} · ${S.mode === 'tutor' ? 'Tutor' : `Timed, ${core().fmtDuration(m.count * S.secs)}`} · saved to Qbank history`;
 }
@@ -248,8 +255,8 @@ function bankCard(b, on, num) {
   const s = bankStats(b.id), n = Math.max(1, s.n), inc = s.w;
   return `<button type="button" class="tq-bank" role="${S.combine ? 'checkbox' : 'radio'}" aria-checked="${on}" data-a="bank" data-v="${esc(b.id)}" title="${esc(b.name)}${b.sub ? ' · ' + esc(b.sub) : ''}">
     <span class="tq-bkt">${badge(b)}<b>${esc(b.name)}</b>${on && S.combine ? `<em class="tq-ord" aria-label="Order ${num}">${num}</em>` : ''}</span>
-    <span class="tq-meter" aria-hidden="true"><i style="width:${100 * s.c / n}%;background:var(--q-ok)"></i><i style="width:${100 * inc / n}%;background:var(--q-bad)"></i></span>
-    <small>${fmt(s.n)} Qs · ${s.used ? s.pct + '%' : 'new'}</small></button>`;
+    <span class="tq-meter" data-sp="bar" aria-hidden="true"><i style="width:${100 * s.c / n}%;background:var(--q-ok)"></i><i style="width:${100 * inc / n}%;background:var(--q-bad)"></i></span>
+    <small>${fmt(s.n)} Qs${s.used && hid() ? '' : ' · ' + (s.used ? s.pct + '%' : 'new')}</small></button>`;
 }
 function banksHtml() {
   if (!D) return '';
@@ -270,20 +277,20 @@ function progressHtml(ids) {
   const tests = D.tests.filter(t => (t.banks || []).some(id => set.has(id)));
   const last = tests.reduce((a, t) => Math.max(a, Date.parse(t.updatedAt || t.completedAt || t.createdAt) || 0), 0), lastW = last ? when(last) : '';
   const pts = trendPoints(tests, 10);
-  const cell = (v, l, col) => `<span class="tq-pn"><b${col ? ` style="color:${col}!important"` : ''}>${v}</b> <small>${l}</small></span>`;
+  const cell = (v, l, col) => `<span class="tq-pn"><b${col ? ' data-sp="big"' : ''}${col ? ` style="color:${col}!important"` : ''}>${v}</b> <small>${l}</small></span>`;
   const foot = [ans ? cell(cp + '%', 'correct', pctCol(cp)) : '', tests.length ? cell(fmt(tests.length), tests.length === 1 ? 'test' : 'tests') : '', last && lastW ? `<span class="tq-pn"><small>last</small> <b>${esc(lastW.replace(/^(Today|Yesterday)$/, x => x.toLowerCase()))}</b></span>` : ''].join('');
-  const leg = (cls, v, l) => `<span class="tq-lgi"><i class="${cls}"></i>${l} <b>${fmt(v)}</b></span>`;
-  return `<div class="tq-card tq-prog" data-r="progress" aria-label="Performance"><div class="tq-pring" style="--p:${pc};--cp:${cp || 0};--cc:${pctCol(cp)}" role="img" aria-label="${pc}% used${cp == null ? '' : ', ' + cp + '% correct'}"><i class="tq-pin"></i><span><b>${pc}%</b><small>used</small></span></div>
+  const leg = (cls, v, l, sp) => `<span class="tq-lgi"><i class="${cls}"></i>${l} <b${sp ? ' data-sp="v"' : ''}>${fmt(v)}</b></span>`;
+  return `<div class="tq-card tq-prog" data-r="progress" aria-label="Performance"><div class="tq-pring" style="--p:${pc};--cp:${hid() ? 0 : cp || 0};--cc:${pctCol(hid() ? null : cp)}" role="img" aria-label="${pc}% used${cp == null || hid() ? '' : ', ' + cp + '% correct'}"><i class="tq-pin"></i><span><b>${pc}%</b><small>used</small></span></div>
     <div class="tq-pbody"><div class="tq-ptop"><b class="tq-ptitle" title="${esc(names)}">${esc(names || 'No bank')}</b><span class="tq-pans">${fmt(ans)} of ${fmt(total)} used</span></div>
-      <div class="tq-pmid">${foot ? `<div class="tq-pfoot">${foot}</div>` : ''}${pts.length >= 3 ? `<span class="tq-ptrend" style="color:${pctCol(pts[pts.length - 1])}!important">${sparkSvg(pts, 92, 28, 'Score trend')}</span>` : ''}</div>
-      <div class="tq-pstack" aria-hidden="true"><i style="width:${pw(c)}%;background:var(--q-ok)"></i><i style="width:${pw(w)}%;background:var(--q-bad)"></i><i style="width:${pw(o)}%;background:var(--q-warn)"></i></div>
-      <div class="tq-plegend">${leg('tq-lc', c, 'Correct')}${leg('tq-lw', w, 'Incorrect')}${leg('tq-lo', o, 'Omitted')}${leg('tq-lu', un, 'Unused')}</div></div></div>`;
+      <div class="tq-pmid">${foot ? `<div class="tq-pfoot">${foot}</div>` : ''}${pts.length >= 3 && !hid() ? `<span class="tq-ptrend" style="color:${pctCol(pts[pts.length - 1])}!important">${sparkSvg(pts, 92, 28, 'Score trend')}</span>` : ''}</div>
+      <div class="tq-pstack" data-sp="bar" aria-hidden="true"><i style="width:${pw(c)}%;background:var(--q-ok)"></i><i style="width:${pw(w)}%;background:var(--q-bad)"></i><i style="width:${pw(o)}%;background:var(--q-warn)"></i></div>
+      <div class="tq-plegend">${leg('tq-lc', c, 'Correct', 1)}${leg('tq-lw', w, 'Incorrect', 1)}${leg('tq-lo', o, 'Omitted', 1)}${leg('tq-lu', un, 'Unused')}</div></div></div>`;
 }
 function rowHtml(kind, name, count, perf, on, disabled) {
   const p = perf || { n: 1, c: 0, w: 0 }, pc = pctOf(p);
   return `<button type="button" class="tq-row" role="checkbox" aria-checked="${on}" aria-disabled="${!!disabled}" data-a="${kind}" data-v="${esc(name)}"><span class="tq-bx">${on ? tick : ''}</span>
-    <span class="tq-nm"><b class="${name === UNAS ? 'tq-unas' : ''}">${esc(name)}</b><span class="tq-bar"><i style="width:${100 * p.c / Math.max(1, p.n)}%;background:var(--q-ok)"></i><i style="width:${100 * p.w / Math.max(1, p.n)}%;background:var(--q-bad)"></i></span></span>
-    <span class="tq-pc" style="color:${pctCol(pc)}!important" title="Correct of answered">${pc == null ? '—' : pc + '%'}</span><span class="tq-ct ${count ? '' : 'tq-zero'}">${fmt(count || 0)}</span></button>`;
+    <span class="tq-nm"><b class="${name === UNAS ? 'tq-unas' : ''}">${esc(name)}</b><span class="tq-bar" data-sp="bar"><i style="width:${100 * p.c / Math.max(1, p.n)}%;background:var(--q-ok)"></i><i style="width:${100 * p.w / Math.max(1, p.n)}%;background:var(--q-bad)"></i></span></span>
+    <span class="tq-pc" data-sp="v" style="color:${pctCol(pc)}!important" title="Correct of answered">${pc == null ? '—' : pc + '%'}</span><span class="tq-ct ${count ? '' : 'tq-zero'}"${missPool() ? ' data-sp="v"' : ''}>${fmt(count || 0)}</span></button>`;
 }
 const FIRST = 8;
 function listHtml(kind, keys, count, perf, on, off) {
@@ -306,14 +313,14 @@ function createHtml(m) {
   [...S.sel].forEach(id => { const b = bankById(id); if (!b) return; const tabs = new Map(); forms.filter(f => f.bank === id).forEach(f => { const t = f.tab || 'Imported files'; if (!tabs.has(t)) tabs.set(t, []); tabs.get(t).push(f); }); groups.push({ b, tabs }); });
   const offN = forms.filter(f => S.formsOff.has(f.id)).length;
   const ps = C.presets(m, presetDefs());
-  const sortSeg = `<div class="tq-sortseg" role="radiogroup" aria-label="Sort">${[['az', 'A–Z'], ['count', 'Most'], ['weak', 'Weakest']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${S.sort === k}" data-a="sort" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const sortSeg = `<div class="tq-sortseg" role="radiogroup" aria-label="Sort">${[['az', 'A–Z'], ['count', 'Most'], ['weak', 'Weakest']].filter(([k]) => !hid() || k === 'az' || (k === 'count' && !missPool())).map(([k, l]) => `<button type="button" role="radio" aria-checked="${(hid() && (S.sort === 'weak' || missPool()) ? 'az' : S.sort) === k}" data-a="sort" data-v="${k}">${l}</button>`).join('')}</div>`;
   const pv = {}; [...S.sel].forEach(id => { const p = D.prov[id] || {}; for (const k in p) pv[k] = (pv[k] || 0) + p[k]; });
   const provHtml = [['question', 'the question', 'var(--q-ok)'], ['form', 'the CMS form', 'var(--q-p)'], ['inferred', 'inferred from system', 'var(--q-warn)']].filter(([k]) => pv[k]).map(([k, l, c]) => `<i style="--c:${c}">${l} ${fmt(pv[k])}</i>`).join('');
   const why = whyNot(m), tr = trackNow(), openF = S.open.forms || offN, openA = S.open.adv;
   const attempts = ATTEMPTS[tr].map(([v, l]) => `<option value="${v}"${v === attemptNow() ? ' selected' : ''}>${l}</option>`).join('');
   const modeNote = S.mode === 'tutor' ? 'Explanation after each question' : 'NBME-style blocks, answers at the end';
   const nm = S.name.trim();
-  return `<div class="tq-presets" role="group" aria-label="Quick start"><span class="tq-qs">Quick start</span>${ps.map(p => `<button type="button" class="tq-preset" aria-pressed="${S.preset === p.id}" data-a="preset" data-v="${esc(p.id)}" title="${esc(p.detail)}" ${p.disabled ? 'disabled' : ''}>${esc(p.title)}</button>`).join('')}</div>
+  return `<div class="tq-presets" role="group" aria-label="Quick start"><span class="tq-qs">Quick start</span>${ps.map(p => `<button type="button" class="tq-preset" aria-pressed="${S.preset === p.id}" data-a="preset" data-v="${esc(p.id)}" title="${esc(hid() && (p.id === 'redo' || p.id === 'weak') ? p.title : p.detail)}" ${p.disabled ? 'disabled' : ''}>${esc(p.title)}</button>`).join('')}</div>
   <div class="tq-grid"><div class="tq-card tq-build">
     <section class="tq-sec"><div class="tq-sech"><h2>Mode</h2><span class="tq-note">${modeNote}</span></div>
       <div class="tq-seg tq-mode" role="radiogroup" aria-label="Test mode">
@@ -321,7 +328,7 @@ function createHtml(m) {
         <button type="button" class="tq-opt" role="radio" aria-checked="${S.mode === 'timed'}" data-a="mode" data-v="timed" title="NBME-style blocks, answers at the end"><span class="tq-ic">${ICON.timer}</span><b>Timed</b></button>
       </div></section>
     <section class="tq-sec"><div class="tq-sech"><h2>Question status</h2><span class="tq-note">Pick any mix</span></div>
-      <div class="tq-pools" role="group" aria-label="Question status">${STATUS.map(([k, l]) => `<button type="button" class="tq-pool tq-p-${k}" role="checkbox" aria-checked="${S.statuses.has(k)}" data-a="pool" data-v="${k}"><span class="tq-bx">${S.statuses.has(k) ? tick : ''}</span>${l}<small>${fmt(m.poolCount[k])}</small></button>`).join('')}</div></section>
+      <div class="tq-pools" role="group" aria-label="Question status">${STATUS.map(([k, l]) => `<button type="button" class="tq-pool tq-p-${k}" role="checkbox" aria-checked="${S.statuses.has(k)}" data-a="pool" data-v="${k}"><span class="tq-bx">${S.statuses.has(k) ? tick : ''}</span>${l}<small${k === 'unused' || k === 'marked' ? '' : ' data-sp="v"'}>${fmt(m.poolCount[k])}</small></button>`).join('')}</div></section>
     <section class="tq-sec tq-ss" data-facet="${S.facet}"><div class="tq-sech"><h2>Subjects · Systems</h2>
       <div class="tq-sectools"><label class="tq-find">${ICON.search}<span class="tq-sr">Filter subjects and systems</span><input type="search" class="tu-bare" placeholder="Filter" data-a="fq" value="${esc(S.fq)}"></label>${sortSeg}</div></div>
       <div class="tq-facetsw" role="radiogroup" aria-label="Show subjects or systems">${[['sub', 'Subjects', nSub, m.subjects.length], ['sys', 'Systems', nSys, m.systems.length]].map(([k, l, a, b]) => `<button type="button" role="radio" aria-checked="${S.facet === k}" data-a="facet" data-v="${k}">${l} <em>${a}/${b}</em></button>`).join('')}</div>
@@ -345,8 +352,8 @@ function createHtml(m) {
     </details>
   </div>
   <aside class="tq-sidecard"><div class="tq-card tq-sum">
-    <div class="tq-big"><b id="tqBigN">${fmt(m.count)}</b><span>of ${fmt(m.avail)}</span></div>
-    <div class="tq-count" role="group" aria-label="Number of questions"><button type="button" class="tq-ib tq-cb" data-a="cdec" aria-label="Fewer questions" ${m.count > 1 ? '' : 'disabled'}>${ICON.minus}</button><input class="tq-inp" type="number" min="1" max="${m.avail}" value="${m.count}" inputmode="numeric" aria-label="Number of questions" data-a="countn"><button type="button" class="tq-ib tq-cb" data-a="cinc" aria-label="More questions" ${m.count < m.avail ? '' : 'disabled'}>${ICON.plus}</button><button type="button" class="tq-btn tq-small" data-a="cmax" ${m.count < m.avail ? '' : 'disabled'}>Max</button></div>
+    <div class="tq-big"><b id="tqBigN">${fmt(shownN(m))}</b><span>${missPool() ? 'at most' : `of ${fmt(m.avail)}`}</span></div>
+    <div class="tq-count" role="group" aria-label="Number of questions"><button type="button" class="tq-ib tq-cb" data-a="cdec" aria-label="Fewer questions" ${shownN(m) > 1 ? '' : 'disabled'}>${ICON.minus}</button><input class="tq-inp" type="number" min="1"${missPool() ? '' : ` max="${m.avail}"`} value="${shownN(m)}" inputmode="numeric" aria-label="Number of questions" data-a="countn"><button type="button" class="tq-ib tq-cb" data-a="cinc" aria-label="More questions" ${missPool() || m.count < m.avail ? '' : 'disabled'}>${ICON.plus}</button>${missPool() ? '' : `<button type="button" class="tq-btn tq-small" data-a="cmax" ${m.count < m.avail ? '' : 'disabled'}>Max</button>`}</div>
     <div class="tq-nums2"><label class="tq-field"><span>Per block</span><input class="tq-inp" type="number" min="1" max="80" value="${S.perBlock}" inputmode="numeric" data-a="perblock"></label>
     ${S.mode === 'timed' ? `<label class="tq-field"><span>Seconds per question</span><input class="tq-inp" type="number" min="15" max="600" value="${S.secs}" inputmode="numeric" data-a="secs"></label>` : ''}</div>
     <div class="tq-pull"><span class="tq-pulll" id="tqPullL">Question order</span><div class="tq-sortseg tq-pullseg" role="radiogroup" aria-labelledby="tqPullL">${PULL_OPTS.map(([k, l, w]) => `<button type="button" role="radio" aria-checked="${S.pull === k}" aria-label="${l}" data-a="pull" data-v="${k}"><span class="tq-wl">${l}</span><span class="tq-wn">${w}</span></button>`).join('')}</div>
@@ -429,6 +436,7 @@ function filterLine(t) {
   const src = t.sourceMode === 'linked' ? 'Form attempts' : 'Qbank history';
   return `${POOL_LABEL[t.poolType] || t.poolType || ''} · ${src}`.replace(/^ · /, '');
 }
+const hsNow = () => (hid() && (S.hs === 'best' || S.hs === 'worst') ? 'new' : S.hs);
 function testsInBank() { return S.hb ? D.tests.filter(t => (t.banks || []).includes(S.hb)) : D.tests.slice(); }
 function testsFiltered() {
   const q = S.hq.trim().toLowerCase(), names = {}; D.forms.forEach(f => { names[f.id] = f.name || f.id; });
@@ -438,7 +446,7 @@ function testsFiltered() {
     if (S.hb && !(t.banks || []).includes(S.hb)) return false;
     if (q && !((t.name || '') + ' ' + (t.formIds || []).map(id => names[id] || id).join(' ')).toLowerCase().includes(q)) return false;
     return true;
-  }), S.hs);
+  }), hsNow());
 }
 function bankChips(kind, ids, cur) {
   return `<div class="tq-bchips" role="group" aria-label="Filter by bank"><button type="button" class="tq-chip" aria-pressed="${!cur}" data-a="${kind}" data-v="">All</button>${ids.map(id => { const b = bankById(id); return `<button type="button" class="tq-chip tq-bchip" aria-pressed="${cur instanceof Set ? cur.has(id) : cur === id}" data-a="${kind}" data-v="${esc(id)}">${mini(b)}<span>${esc(b.name)}</span></button>`; }).join('')}</div>`;
@@ -447,10 +455,10 @@ function testBankIds() { const have = new Set(); D.tests.forEach(t => (t.banks |
 function historyHtml() {
   const hbIds = testBankIds(); if (S.hb && !hbIds.includes(S.hb)) S.hb = '';
   const list = testsFiltered(), st = histStats(testsInBank()), cont = continueTest(list);
-  const ring = t => !t.done ? `<div class="tq-ring tq-ring-p" style="--p:100;--c:var(--q-warn)" aria-label="In progress"><span>…</span></div>` : t.percent == null ? `<div class="tq-ring" style="--p:0;--c:var(--q-s3)" aria-label="No score"><span>—</span></div>` : `<div class="tq-ring" style="--p:${Math.round(t.percent)};--c:${pctCol(Math.round(t.percent))}"><span>${Math.round(t.percent)}%</span></div>`;
+  const ring = t => !t.done ? `<div class="tq-ring tq-ring-p" style="--p:100;--c:var(--q-warn)" aria-label="In progress"><span>…</span></div>` : t.percent == null ? `<div class="tq-ring" data-sp="ring" style="--p:0;--c:var(--q-s3)" aria-label="${hid() ? 'Score hidden' : 'No score'}"><span data-sp="v">—</span></div>` : `<div class="tq-ring" data-sp="ring" style="--p:${Math.round(t.percent)};--c:${pctCol(Math.round(t.percent))}"><span data-sp="v">${Math.round(t.percent)}%</span></div>`;
   const meta = t => [when(t.completedAt || t.updatedAt || t.createdAt), plural(t.total || 0, 'Q'), plural(t.blocks || 1, 'block'), filterLine(t)].filter(Boolean).join(' · ');
-  const tile = (l, v, extra, col) => `<div class="tq-hs"><span>${l}</span><b${col ? ` style="color:${col}!important"` : ''}>${v}</b>${extra || ''}</div>`;
-  const stats = `<div class="tq-hstats" role="group" aria-label="Test summary">${tile('Tests', fmt(st.total))}${tile('Completed', fmt(st.completed))}${tile('Avg score', st.avg == null ? '—' : st.avg + '%', st.pts.length ? `<em style="color:${pctCol(st.avg)}!important">${sparkSvg(st.pts, 76, 24, 'Score trend')}</em>` : '', st.avg == null ? '' : pctCol(st.avg))}${tile('Questions in tests', fmt(st.qs))}</div>`;
+  const tile = (l, v, extra, col) => `<div class="tq-hs"><span>${l}</span><b${l === 'Avg score' ? ' data-sp="big"' : ''}${col ? ` style="color:${col}!important"` : ''}>${v}</b>${extra || ''}</div>`;
+  const stats = `<div class="tq-hstats" role="group" aria-label="Test summary">${tile('Tests', fmt(st.total))}${tile('Completed', fmt(st.completed))}${tile('Avg score', st.avg == null ? '—' : st.avg + '%', st.pts.length && !hid() ? `<em style="color:${pctCol(st.avg)}!important">${sparkSvg(st.pts, 76, 24, 'Score trend')}</em>` : '', st.avg == null ? '' : pctCol(st.avg))}${tile('Questions in tests', fmt(st.qs))}</div>`;
   const contCard = cont ? `<div class="tq-cont">${ring(cont)}<div class="tq-nm"><small class="tq-ck">Continue where you left off</small><b>${esc(cont.name || 'Qbank test')}</b><small>${esc(meta(cont))}</small></div>
     <div class="tq-cacts"><button type="button" class="tq-btn tq-fill tq-resume" data-a="tact" data-act="resume" data-v="${esc(cont.id)}" aria-label="Resume ${esc(cont.name || 'Qbank test')}">${ICON.play}Resume</button>
       <span class="tq-cib"><button type="button" class="tq-ib" data-a="tact" data-act="rename" data-v="${esc(cont.id)}" title="Rename" aria-label="Rename ${esc(cont.name || 'Qbank test')}">${ICON.pencil}</button>
@@ -466,7 +474,7 @@ function historyHtml() {
         <button type="button" class="tq-ib" data-a="tact" data-act="export" data-v="${esc(t.id)}" title="Export" aria-label="Export ${esc(name)}">${ICON.dl}</button>
         <button type="button" class="tq-ib tq-bad" data-a="tact" data-act="delete" data-v="${esc(t.id)}" title="Delete" aria-label="Delete ${esc(name)}">${ICON.trash}</button></div></div>`;
   };
-  const groups = groupTests(cont ? list.filter(t => t !== cont) : list, S.hs).map(g => `<section class="tq-grp"><div class="tq-gh"><b>${g.label}</b><em>${g.items.length}</em></div>${g.items.map(row).join('')}</section>`).join('');
+  const groups = groupTests(cont ? list.filter(t => t !== cont) : list, hsNow()).map(g => `<section class="tq-grp"><div class="tq-gh"><b>${g.label}</b><em>${g.items.length}</em></div>${g.items.map(row).join('')}</section>`).join('');
   const empty = D.tests.length
     ? `<div class="tq-empty"><span class="tq-eic">${ICON.search}</span><b>No tests match this filter.</b><button type="button" class="tq-btn tq-small" data-a="hclear">Clear filters</button></div>`
     : `<div class="tq-empty"><span class="tq-eic">${ICON.file}</span><b>No Qbank tests yet. Generated tests appear here.</b><button type="button" class="tq-btn tq-fill" data-a="tab" data-v="create">${ICON.plus}Create a test</button></div>`;
@@ -474,7 +482,7 @@ function historyHtml() {
     <div class="tq-htools"><div class="tq-hrow1"><div class="tq-hseg" role="group" aria-label="Show tests">${[['all', 'All'], ['prog', 'In progress'], ['done', 'Completed']].map(([k, l]) => `<button type="button" aria-pressed="${S.hf === k}" data-a="hf" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="tq-chips" role="group" aria-label="Filter by mode">${[['tutor', 'Tutor'], ['timed', 'Timed']].map(([k, l]) => `<button type="button" class="tq-chip" aria-pressed="${S.hm === k}" data-a="hm" data-v="${k}">${l}</button>`).join('')}</div></div>
       <div class="tq-sectools"><label class="tq-find">${ICON.search}<span class="tq-sr">Search tests</span><input type="search" class="tu-bare" placeholder="Search tests" data-a="hq" value="${esc(S.hq)}"></label>
-        <label class="tq-hsel"><span class="tq-sr">Sort tests</span><select class="tq-inp" data-a="hs">${HSORTS.map(([k, l]) => `<option value="${k}"${S.hs === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="tq-hsel"><span class="tq-sr">Sort tests</span><select class="tq-inp" data-a="hs">${HSORTS.filter(([k]) => !hid() || (k !== 'best' && k !== 'worst')).map(([k, l]) => `<option value="${k}"${hsNow() === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <button type="button" class="tq-ib" data-a="trefresh" aria-label="Refresh the test list" title="Refresh">${ICON.refresh}</button></div></div>
     <div class="tq-tests" aria-label="Previous tests">${groups || (list.length ? '' : empty)}</div>
     <p class="tq-foot">Every test shows, whichever banks are selected on Create; the bank badges say where each test came from.</p>`;
@@ -490,12 +498,12 @@ function perfModel() {
 function perfHtml(m) {
   const list = (title, keys, perf, kind, a) => `<div class="tq-card tq-ptabcard"><div class="tq-sech"><h2>${title}<em>${keys.length}</em></h2></div><table class="tq-ptab" aria-label="${title}"><tbody>
     ${keys.map(k => { const p = perf[k] || { n: 0, c: 0, w: 0 }, used = p.c + p.w, pct = pctOf(p);
-      return `<tr data-a="pick" data-v="${a}|${esc(k)}" tabindex="0" role="button" aria-label="Practice ${esc(k)}" title="Practice ${esc(k)}"><td class="${k === UNAS ? 'tq-unas' : ''}">${esc(k)}</td><td style="color:${pctCol(pct)}!important">${pct == null ? '—' : pct + '%'}</td><td>${used}/${p.n}</td><td><div class="tq-pbar"><i style="width:${pct || 0}%;background:${pct == null ? 'transparent' : pctCol(pct)}"></i></div></td></tr>`; }).join('')}</tbody></table></div>`;
-  const bySys = m.systems.slice().sort((a, b) => { const pa = pctOf(m.sysPerf[a]), pb = pctOf(m.sysPerf[b]); return (pa == null ? 101 : pa) - (pb == null ? 101 : pb) || core().natCmp(a, b); });
+      return `<tr data-a="pick" data-v="${a}|${esc(k)}" tabindex="0" role="button" aria-label="Practice ${esc(k)}" title="Practice ${esc(k)}"><td class="${k === UNAS ? 'tq-unas' : ''}">${esc(k)}</td><td style="color:${pctCol(pct)}!important"><span data-sp="v">${pct == null ? '—' : pct + '%'}</span></td><td>${used}/${p.n}</td><td><div class="tq-pbar" data-sp="bar"><i style="width:${pct || 0}%;background:${pct == null ? 'transparent' : pctCol(pct)}"></i></div></td></tr>`; }).join('')}</tbody></table></div>`;
+  const bySys = hid() ? m.systems.slice().sort(core().natCmp) : m.systems.slice().sort((a, b) => { const pa = pctOf(m.sysPerf[a]), pb = pctOf(m.sysPerf[b]); return (pa == null ? 101 : pa) - (pb == null ? 101 : pb) || core().natCmp(a, b); });
   const sm = perfSummary(m);
   const chip = (cls, l, x, pick) => `<${pick ? 'button type="button" data-a="pick" data-v="sys|' + esc(x.name) + '" aria-label="Practice ' + esc(x.name) + '"' : 'div'} class="tq-psc ${cls}"><span>${l}</span><b>${esc(x.name)}</b><em style="color:${pctCol(x.pct)}!important">${x.pct}% · ${fmt(x.n)} answered</em></${pick ? 'button' : 'div'}>`;
-  const summary = `<div class="tq-psum">${sm ? chip('tq-psc-b', 'Strongest system', sm.best, false) + chip('tq-psc-w', 'Weakest system', sm.worst, true) : '<div class="tq-psc tq-psc-n"><span>Strongest and weakest</span><em>Answer at least 10 questions in two systems to see them here.</em></div>'}</div>`;
-  return `${summary}<div class="tq-perf">${list('By subject', m.subjects.slice().sort(core().natCmp), m.subPerf, 'Subject', 'sub')}${list('By system · weakest first', bySys, m.sysPerf, 'System', 'sys')}</div>
+  const summary = hid() ? '' : `<div class="tq-psum">${sm ? chip('tq-psc-b', 'Strongest system', sm.best, false) + chip('tq-psc-w', 'Weakest system', sm.worst, true) : '<div class="tq-psc tq-psc-n"><span>Strongest and weakest</span><em>Answer at least 10 questions in two systems to see them here.</em></div>'}</div>`;
+  return `${summary}<div class="tq-perf">${list('By subject', m.subjects.slice().sort(core().natCmp), m.subPerf, 'Subject', 'sub')}${list(hid() ? 'By system' : 'By system · weakest first', bySys, m.sysPerf, 'System', 'sys')}</div>
     <p class="tq-foot">Numbers come from your answers in the selected banks (${trackNow() === 'forms' ? 'form attempts' : 'Qbank tests'}). Tap a row to build a test on just that subject or system in those banks (unused + incorrect).</p>`;
 }
 
@@ -639,7 +647,7 @@ async function exportBank(id) {
 function barHtml(m) {
   if (S.tab !== 'create' || !D) return '';
   const why = whyNot(m);
-  return `<div class="tq-mbtxt"><b id="tqMbN">${plural(m.count, 'question')}</b><span id="tqMbWhy">${esc(why || summary(m))}</span></div><button type="button" class="tq-btn tq-fill" data-a="go" ${why || S.busy ? 'disabled' : ''}>${ICON.play}Generate</button>`;
+  return `<div class="tq-mbtxt"><b id="tqMbN">${plural(shownN(m), 'question')}</b><span id="tqMbWhy">${esc(why || summary(m))}</span></div><button type="button" class="tq-btn tq-fill" data-a="go" ${why || S.busy ? 'disabled' : ''}>${ICON.play}Generate</button>`;
 }
 
 /* ---------- paint ---------- */
@@ -1000,7 +1008,7 @@ async function onClick(e) {
     case 'hclear': S.hf = 'all'; S.hm = ''; S.hq = ''; S.hb = ''; render(); return;
     case 'facet': S.facet = v === 'sys' ? 'sys' : 'sub'; savePrefs(); render(); return;
     case 'more': S.more[v] = !S.more[v]; render(); return;
-    case 'cdec': case 'cinc': { const mm = m(); S.want = Math.max(1, Math.min(mm.avail || 1, mm.count + (a === 'cinc' ? 1 : -1))); render(); return; }
+    case 'cdec': case 'cinc': { if (missPool()) { S.want = Math.max(1, S.want + (a === 'cinc' ? 1 : -1)); render(); return; } const mm = m(); S.want = Math.max(1, Math.min(mm.avail || 1, mm.count + (a === 'cinc' ? 1 : -1))); render(); return; }
     case 'cmax': S.want = Math.max(1, m().avail); render(); return;
     case 'nameopen': S.nameOpen = !S.nameOpen; render(); if (S.nameOpen) { const i = rootEl.querySelector('input[data-a="name"]'); if (i) i.focus(); } return;
     case 'trefresh': { const b = doc.querySelector('#qbankTestsPanel [data-v9="qtests-refresh"]'); if (b) b.click(); markStale(); return; }
@@ -1017,11 +1025,11 @@ async function onClick(e) {
   }
 }
 function setCountUi(m) {
-  const n = rootEl.querySelector('#tqBigN'); if (n) n.textContent = fmt(m.count);
-  const c = rootEl.querySelector('input[data-a="countn"]'); if (c && doc.activeElement !== c) c.value = m.count;
-  [['cdec', m.count > 1], ['cinc', m.count < m.avail], ['cmax', m.count < m.avail]].forEach(([k, e]) => { const b = rootEl.querySelector(`[data-a="${k}"]`); if (b) b.disabled = !e; });
+  const n = rootEl.querySelector('#tqBigN'); if (n) n.textContent = fmt(shownN(m));
+  const c = rootEl.querySelector('input[data-a="countn"]'); if (c && doc.activeElement !== c) c.value = shownN(m);
+  [['cdec', shownN(m) > 1], ['cinc', missPool() || m.count < m.avail], ['cmax', m.count < m.avail]].forEach(([k, e]) => { const b = rootEl.querySelector(`[data-a="${k}"]`); if (b) b.disabled = !e; });
   const w = rootEl.querySelector('#tqWhy'); if (w) w.textContent = whyNot(m) || summary(m);
-  const mb = rootEl.querySelector('#tqMbN'); if (mb) mb.textContent = plural(m.count, 'question');
+  const mb = rootEl.querySelector('#tqMbN'); if (mb) mb.textContent = plural(shownN(m), 'question');
   const mw = rootEl.querySelector('#tqMbWhy'); if (mw) mw.textContent = whyNot(m) || summary(m);
 }
 function onInput(e) {
@@ -1029,7 +1037,7 @@ function onInput(e) {
   if (a === 'fq') { S.fq = t.value; render(); return; }
   if (a === 'hq') { S.hq = t.value; render(); return; }
   if (a === 'name') { S.name = t.value; return; }
-  if (a === 'countn') { const m = model(); S.want = Math.max(1, Math.min(m.avail || 1, parseInt(t.value, 10) || 1)); S.preset = S.preset; setCountUi(model()); return; }
+  if (a === 'countn') { const m = model(); S.want = Math.max(1, Math.min(missPool() ? 9999 : m.avail || 1, parseInt(t.value, 10) || 1)); S.preset = S.preset; setCountUi(model()); return; }
   if (a === 'perblock') { S.perBlock = Math.max(1, Math.min(80, parseInt(t.value, 10) || 40)); setCountUi(model()); return; }
   if (a === 'secs') { S.secs = Math.max(15, Math.min(600, parseInt(t.value, 10) || 90)); savePrefs(); setCountUi(model()); return; }
 }
@@ -1698,6 +1706,8 @@ const api = {
   _test: { dateBucket, sortTests, groupTests, trendPoints, histStats, continueTest, sparkSvg, perfSummary, historyHtml, progressHtml, perfHtml, testsFiltered, filterLine, scopeFit, scopeHint, scopeOn, mapDefaults, loadDefaults, presetDefs, savePrefs, setBankHtml, settingsHtml, toggleScope, setD(d) { D = d; }, getDef() { return DEF; }, ST }
 };
 root.ThunderQbanksUI = api;
+// once, here: init() runs many times. A closed tab needs nothing, sync() renders it when it opens
+if (root.addEventListener) root.addEventListener('scoreprivacy', () => { try { if (activePanel()) render(); else paintSet(); } catch (e) { console.warn('ThunderQbanks: repaint failed', e); } });
 let tries = 0;
 function boot() { try { init(); } catch (e) { console.warn('ThunderQbanks init failed', e); } if (++tries < 60) setTimeout(boot, tries < 20 ? 250 : 1000); }
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();

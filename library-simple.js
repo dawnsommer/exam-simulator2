@@ -43,7 +43,7 @@
     return {
       id: rec.id, title: String(rec.displayName || rec.id || ''), tab: ctx.tab || 'Custom', tabLabel: ctx.tabLabel || ctx.tab || 'Custom', color: ctx.color || '', tabOrder: ctx.tabOrder == null ? 999 : ctx.tabOrder,
       st, canResume, suspended: canResume && !!s.suspended,
-      total, answered, pct, blockCount, blockNow: Math.min(Math.max(num(s.currentBlockPointer), 0) + 1, blockCount),
+      total, answered, pct, blockCount, attemptLabel: String(s.activeAttemptLabel || ''), blockNow: Math.min(Math.max(num(s.currentBlockPointer), 0) + 1, blockCount),
       scorePct: s.completed && s.scorePct != null && s.scorePct !== '' ? num(s.scorePct) : null,
       scoreCorrect: s.completed ? num(s.scoreCorrect) : 0, scoreTotal: s.completed ? num(s.scoreTotal) : 0,
       three: ctx.chip && rec.threeDigitScore ? String(rec.threeDigitScore) : '', chip: !!ctx.chip,
@@ -166,6 +166,8 @@
   const TAB_DOTS = { 'N-Forms': '#3B6FE0', IM: '#0F8B8D', OBGyn: '#C2417A', Surg: '#D9661F', Peds: '#7B5CD6', FM: '#3C9A4A', EM: '#D23F3F', Psych: '#5A67D8', Neuro: '#B7862A', UWSA: '#0E7490', F120: '#9A3412', Custom: '#7A8194' };
   const LEGACY_TAB_COLORS = ['#d9e3ea', '#38bdf8'];
   const STATUS_CHIPS = [['new', 'Not started'], ['progress', 'In progress'], ['done', 'Done']];
+  const hid = () => !!(window.ScorePrivacy && window.ScorePrivacy.on()); // Settings > Appearance > Privacy > Hide scores
+  const missRetest = (r) => hid() && /wrong|incorrect/i.test(r.attemptLabel); // a retest of the misses: its length is the number of misses
   const ACTION_LABEL = { start: 'Start', resume: 'Resume', review: 'Review' };
   const svg = (d, n) => `<svg width="${n || 18}" height="${n || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
@@ -217,7 +219,7 @@
     const date = relDate(r.date);
     let stat;
     if (r.st === 'done') {
-      stat = `<span class="ls-pct"><b>${r.scorePct == null ? '—' : r.scorePct + '%'}</b> correct</span>${r.three ? `<span class="ls-three" title="3-digit score">${esc(r.three)}</span>` : ''}`;
+      stat = `<span class="ls-pct"><b data-sp="v">${r.scorePct == null ? '—' : r.scorePct + '%'}</b> correct</span>${r.three ? `<span class="ls-three" data-sp="v" title="3-digit score">${esc(r.three)}</span>` : ''}`;
     } else if (r.st === 'progress') {
       stat = `<span class="ls-prog"><span class="ls-ptx">${r.suspended ? 'Suspended · ' : ''}Block ${r.blockNow} of ${r.blockCount}</span><span class="ls-bar" role="img" aria-label="${r.pct} percent answered"><i style="width:${r.pct}%"></i></span></span>`;
     } else stat = '<span class="ls-new">New</span>';
@@ -243,7 +245,7 @@
     const kicker = up.kind === 'review' ? 'All caught up' : 'Up next';
     let title = r.title, meta, bar = '', btn;
     if (up.kind === 'resume') {
-      meta = [r.suspended ? 'Suspended' : 'In progress', 'Block ' + r.blockNow + ' of ' + r.blockCount, r.answered + ' of ' + r.total + ' answered', date].filter(Boolean).join(' · ');
+      meta = [r.suspended ? 'Suspended' : 'In progress', 'Block ' + r.blockNow + ' of ' + r.blockCount, missRetest(r) ? '' : r.answered + ' of ' + r.total + ' answered', date].filter(Boolean).join(' · ');
       bar = `<span class="ls-nbar" role="img" aria-label="${r.pct} percent answered"><i style="width:${r.pct}%"></i></span>`;
       btn = `<button type="button" class="ls-go" data-ls-act="resume" data-ls-id="${esc(r.id)}">${svg(IC.play, 16)}Resume</button>`;
     } else if (up.kind === 'start') {
@@ -251,7 +253,7 @@
       btn = `<button type="button" class="ls-go" data-ls-act="start" data-ls-id="${esc(r.id)}">${svg(IC.play, 16)}Start</button>`;
     } else {
       title = 'Every form is done';
-      meta = 'Latest: ' + r.title + (r.scorePct != null ? ' · ' + r.scorePct + '%' : '') + (date ? ' · ' + date : '');
+      meta = 'Latest: ' + r.title + (r.scorePct != null && !hid() ? ' · ' + r.scorePct + '%' : '') + (date ? ' · ' + date : '');
       btn = `<button type="button" class="ls-go" data-ls-act="review" data-ls-id="${esc(r.id)}">Review latest</button>`;
     }
     const more = up.more > 0 ? `<button type="button" class="ls-link" data-ls-status="progress">+${up.more} more in progress</button>` : '';
@@ -299,7 +301,8 @@
     if (!force && sig === lastSig && day === lastDay) return;
     lastSig = sig; lastDay = day;
     const forms = model.rows.length, filtered = filterRows(model.rows, state), up = pickUpNext(model.rows);
-    setRegion('status', esc(statusLine(summarize(model.rows))));
+    const sm = summarize(model.rows); if (hid()) sm.avg = null;
+    setRegion('status', esc(statusLine(sm)));
     const nx = rootEl.querySelector('[data-ls-r="next"]'); setRegion('next', nextHtml(up, forms)); if (nx) nx.hidden = !up;
     setRegion('filters', filtersHtml(model, forms));
     const f = rootEl.querySelector('[data-ls-r="filters"]'); if (f) f.hidden = !forms;
@@ -513,6 +516,7 @@ ${H}.theme-dark #tuLibSimple .ls-tab[aria-pressed="true"]{background:var(--tu-s3
     const b = e.target && e.target.closest && e.target.closest('[data-ls-style]'); if (!b || b.closest('#tuLibSimple')) return;
     e.preventDefault(); setStyle(b.dataset.lsStyle);
   });
+  window.addEventListener('scoreprivacy', () => { if (getStyle() === 'simple' && rootEl && rootEl.isConnected) render(true); });
   window.addEventListener('storage', (e) => { if (e.key === STYLE_KEY) { apply(); paintSettings(); } });
 
   /* --- keep it current: no polling of the DOM, only a cheap signature check --- */

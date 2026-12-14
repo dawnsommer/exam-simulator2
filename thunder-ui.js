@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 75;
+  const TU_RELEASE = 76;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -1657,6 +1657,9 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
   const STATUSES = [['all','All'],['progress','In progress'],['done','Completed'],['new','Not started']];
   const ST_LABEL = {done:'Completed', progress:'In progress', suspended:'Suspended', new:'Not started'};
   const SORTS = [['default','Library order'],['recent','Recent activity'],['completed','Recently completed'],['name','Name A–Z'],['score','Score: high to low'],['answered','Most answered'],['status','Status']];
+  // Hide scores (score-privacy.js): true while the switch in Settings › Appearance › Privacy is on
+  const hid = () => !!(window.ScorePrivacy && window.ScorePrivacy.on());
+  const missRetest = label => hid() && /wrong|incorrect/i.test(String(label || '')); // a retest of the misses: its length is the number of misses
   const tabInternal = f => f === 'NBME' ? 'N-Forms' : f;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -1815,15 +1818,15 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const fline = Array.from(legacy ? legacy.querySelectorAll('.library-overall-pill-v201') : []).map(x => x.textContent).find(t => /forms? complete/i.test(t)) || '';
     const fm = fline.match(/(\d+)\s*\/\s*(\d+)/);
     const fd = fm ? Number(fm[1]) : forms.filter(f => f.s.completed).length, ft = fm ? Number(fm[2]) : forms.length;
-    const ring = (v, c, label) => `<div class="tu-ring112" style="--v:${v == null ? 0 : v};--c:${c}" role="img" aria-label="${label} ${v == null ? 'not available' : v + ' percent'}"><div><b>${v == null ? '—' : v + '%'}</b><span>${label.toUpperCase()}</span></div></div>`;
-    return `<div class="tu-sec-head"><h2>Overall performance</h2></div><div class="tu-rings">${ring(progress, 'var(--tu-p)', 'Progress')}${ring(score, 'var(--tu-ok)', 'Avg score')}</div>` +
+    const ring = (v, c, label, sp) => `<div class="tu-ring112"${sp ? ' data-sp="ring"' : ''} style="--v:${v == null ? 0 : v};--c:${c}" role="img" aria-label="${label} ${sp && hid() ? 'hidden' : v == null ? 'not available' : v + ' percent'}"><div><b${sp ? ' data-sp="v"' : ''}>${v == null ? '—' : v + '%'}</b><span>${label.toUpperCase()}</span></div></div>`;
+    return `<div class="tu-sec-head"><h2>Overall performance</h2></div><div class="tu-rings">${ring(progress, 'var(--tu-p)', 'Progress')}${ring(score, 'var(--tu-ok)', 'Avg score', true)}</div>` +
       `<div class="tu-pair"><div><b>${qa.toLocaleString()} <small>/ ${qt.toLocaleString()}</small></b><span>Questions answered</span></div><div><b>${fd} <small>/ ${ft}</small></b><span>Forms complete</span></div></div><span class="tu-ov-note">Included tabs only</span>`;
   }
   function recentHtml(forms){
     const B = bridge();
     const done = forms.filter(f => f.s.completed && (() => { try{ return B.completedOn(f.tabKey); }catch(e){ return true; } })())
       .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 6);
-    const rows = done.map(f => `<button type="button" class="tu-recent-row" data-tu-act="review" data-id="${esc(f.id)}" title="Open the score report for ${esc(f.title)}"><i style="background:${esc(f.color)}"></i><b>${esc(f.title)}</b><span>${esc([shortDate(f.completedAt), f.three].filter(Boolean).join(' · '))}</span><strong>${f.score == null ? '—' : f.score + '%'}</strong></button>`).join('');
+    const rows = done.map(f => `<button type="button" class="tu-recent-row" data-tu-act="review" data-id="${esc(f.id)}" title="Open the score report for ${esc(f.title)}"><i style="background:${esc(f.color)}"></i><b>${esc(f.title)}</b><span>${esc([shortDate(f.completedAt), hid() ? '' : f.three].filter(Boolean).join(' · '))}</span><strong data-sp="v">${f.score == null ? '—' : f.score + '%'}</strong></button>`).join('');
     return `<div class="tu-sec-head"><h2>Recently completed</h2>${done.length ? '<button type="button" class="tu-link" data-tu-see-all>See all</button>' : ''}</div>${rows ? `<div class="tu-recent-list">${rows}</div>` : '<span class="tu-empty-note">Completed forms will appear here.</span>'}`;
   }
   function tabForms(B, forms, internal){ try{ const ids = new Set(B.recs(internal).map(r => r.id)); return forms.filter(f => ids.has(f.id)); }catch(e){ return []; } }
@@ -1831,7 +1834,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
   function tileHtml(attrs, label, color, recs, meter, on, caret){
     const done = recs.filter(f => f.s.completed), scoreTotal = done.reduce((n, f) => n + (Number(f.s.scoreTotal) || 0), 0), scoreCorrect = done.reduce((n, f) => n + (Number(f.s.scoreCorrect) || 0), 0);
     const score = scoreTotal ? Math.round(scoreCorrect / scoreTotal * 100) + '%' : '—', pctDone = recs.length ? Math.round(done.length / recs.length * 100) : 0;
-    return `<button type="button" class="tu-tile" ${attrs} aria-pressed="${on}" title="${esc(label + (meter ? ' · ' + score : '') + ' · ' + done.length + ' of ' + recs.length + ' done')}"><span class="tu-tile-top"><i style="background:${esc(color)}"></i><b>${esc(label)}</b>${meter ? `<span>${score}</span>` : ''}${caret ? icon(ICONS.chevron, 14).replace('<svg', '<svg class="tu-tile-caret"') : ''}</span>${meter ? `<span class="tu-tile-bar"><i style="width:${pctDone}%;background:${esc(color)}"></i></span>` : ''}<small>${done.length} of ${recs.length} done</small><em>${recs.length}</em></button>`;
+    return `<button type="button" class="tu-tile" ${attrs} aria-pressed="${on}" title="${esc(label + (meter && !hid() ? ' · ' + score : '') + ' · ' + done.length + ' of ' + recs.length + ' done')}"><span class="tu-tile-top"><i style="background:${esc(color)}"></i><b>${esc(label)}</b>${meter ? `<span data-sp="v">${score}</span>` : ''}${caret ? icon(ICONS.chevron, 14).replace('<svg', '<svg class="tu-tile-caret"') : ''}</span>${meter ? `<span class="tu-tile-bar"><i style="width:${pctDone}%;background:${esc(color)}"></i></span>` : ''}<small>${done.length} of ${recs.length} done</small><em>${recs.length}</em></button>`;
   }
   function catsHtml(tabs, forms, cat){
     const B = bridge(); let cmsDone = false;
@@ -1857,7 +1860,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const list = forms.filter(f => f.canResume).sort((a, b) => String(b.activity).localeCompare(String(a.activity)));
     if(!list.length) return '';
     const open = homeUi.resumeOpen && list.length > 1;
-    const meta = f => [(f.st === 'suspended' ? 'Suspended ' : 'In progress · ') + shortDate(f.activity), 'block ' + Math.min((Number(f.s.currentBlockPointer) || 0) + 1, f.s.blockCount || 1) + ' of ' + (f.s.blockCount || 1), (f.s.answered || 0) + ' of ' + (f.s.total || f.rec.totalQuestions || 0) + ' answered'].filter(Boolean).join(' · ').replace(' · ·', ' ·');
+    const meta = f => [(f.st === 'suspended' ? 'Suspended ' : 'In progress · ') + shortDate(f.activity), 'block ' + Math.min((Number(f.s.currentBlockPointer) || 0) + 1, f.s.blockCount || 1) + ' of ' + (f.s.blockCount || 1), missRetest(f.s.activeAttemptLabel) ? '' : (f.s.answered || 0) + ' of ' + (f.s.total || f.rec.totalQuestions || 0) + ' answered'].filter(Boolean).join(' · ').replace(' · ·', ' ·');
     const first = list[0];
     let html = `<div class="tu-resume-row"><span class="tu-resume-ico">${icon(ICONS.play, 18)}</span><div class="tu-resume-text"><b>${esc(first.title)}${first.s.activeAttemptLabel ? ` <small>· ${esc(first.s.activeAttemptLabel)}</small>` : ''}</b><span>${esc(meta(first))}</span></div><span class="tu-resume-bar" aria-hidden="true"><i style="width:${first.answered}%"></i></span>` +
       (list.length > 1 ? `<button type="button" class="tu-btn text" data-tu-resume-more aria-expanded="${open}">${open ? 'Hide' : (list.length - 1) + ' more in progress'}${icon(ICONS.chevron, 16)}</button>` : '') +
@@ -1870,7 +1873,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const list = forms.filter(f => f.canResume).sort((a, b) => String(b.activity).localeCompare(String(a.activity)));
     if(!list.length) return '';
     const open = homeUi.resumeOpen && list.length > 1;
-    const meta = f => (f.st === 'suspended' ? 'Suspended' : 'In progress') + ' · block ' + Math.min((Number(f.s.currentBlockPointer) || 0) + 1, f.s.blockCount || 1) + ' of ' + (f.s.blockCount || 1) + ' · ' + (f.s.answered || 0) + '/' + (f.s.total || f.rec.totalQuestions || 0);
+    const meta = f => (f.st === 'suspended' ? 'Suspended' : 'In progress') + ' · block ' + Math.min((Number(f.s.currentBlockPointer) || 0) + 1, f.s.blockCount || 1) + ' of ' + (f.s.blockCount || 1) + (missRetest(f.s.activeAttemptLabel) ? '' : ' · ' + (f.s.answered || 0) + '/' + (f.s.total || f.rec.totalQuestions || 0));
     const first = list[0];
     return `<div class="tu-rc-top"><span class="tu-resume-ico">${icon(ICONS.play, 16)}</span><div class="tu-resume-text"><b title="${esc(first.title)}">${esc(first.title)}</b><span>${esc(meta(first))}</span></div></div>` +
       `<span class="tu-resume-bar" aria-hidden="true"><i style="width:${first.answered}%"></i></span>` +
@@ -1897,12 +1900,12 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const ring = f.st === 'done' ? 'var(--tu-ok)' : 'var(--tu-p)';
     const primary = f.canResume ? `<button type="button" class="tu-btn" data-tu-act="resume" data-id="${esc(f.id)}">${icon(ICONS.play, 16)}Resume</button>`
       : `<button type="button" class="tu-btn" data-tu-act="start" data-id="${esc(f.id)}">${icon(ICONS.play, 16)}${f.startLabel}</button>`;
-    const three = f.three ? `<span class="tu-three" title="3-digit score"><b>${esc(f.three)}</b><small>3-DIGIT</small></span>` : (f.chip && f.st === 'done' ? '<span class="tu-three none" title="No 3-digit score yet. Add it from the form’s details (⋮)."><b>—</b><small>3-DIGIT</small></span>' : '');
+    const three = f.three ? `<span class="tu-three" title="3-digit score"><b data-sp="v">${esc(f.three)}</b><small>3-DIGIT</small></span>` : (f.chip && f.st === 'done' ? '<span class="tu-three none" title="No 3-digit score yet. Add it from the form’s details (⋮)."><b>—</b><small>3-DIGIT</small></span>' : '');
     const when = f.st === 'done' ? [ICONS.check, 'Completed ' + (shortDate(f.completedAt) || '—')] : f.st === 'suspended' ? [ICONS.pause, 'Suspended ' + shortDate(f.activity)] : f.st === 'progress' ? [ICONS.clock, 'Last active ' + shortDate(f.activity)] : [ICONS.clock, 'Not attempted yet'];
     return `<article class="tu-card tu-form" data-tu-form="${esc(f.id)}"><div class="tu-form-head"><div class="tu-form-hl"><div class="tu-form-tag"><i style="background:${esc(f.color)}"></i><span>${esc(f.tag)}</span></div>` +
       `<div class="tu-form-name"><b title="${esc(f.title)}">${esc(f.title)}</b><small title="${esc(f.meta)}">${esc(f.meta)}</small></div></div><div class="tu-form-hr"><span class="tu-st ${f.st}">${ST_LABEL[f.st]}</span>${three}</div></div>` +
       `<div class="tu-form-date ${f.st}">${icon(when[0], 15)}<span>${esc(when[1].trim())}</span></div>` +
-      `<div class="tu-form-stats"><div class="tu-ring58" style="--v:${f.score == null ? 0 : f.score};--c:${ring}" role="img" aria-label="Score ${f.score == null ? 'not available' : f.score + ' percent'}"><b>${f.score == null ? '—' : f.score + '%'}</b></div><div class="tu-three-stats"><div><b>${f.answered}%</b><span>Answered</span></div><div><b>${f.blocks}</b><span>Blocks</span></div><div><b>${f.marked}</b><span>Marked</span></div></div></div>` +
+      `<div class="tu-form-stats"><div class="tu-ring58" data-sp="ring" style="--v:${f.score == null ? 0 : f.score};--c:${ring}" role="img" aria-label="Score ${hid() ? 'hidden' : f.score == null ? 'not available' : f.score + ' percent'}"><b data-sp="v">${f.score == null ? '—' : f.score + '%'}</b></div><div class="tu-three-stats"><div><b>${f.answered}%</b><span>Answered</span></div><div><b>${f.blocks}</b><span>Blocks</span></div><div><b>${f.marked}</b><span>Marked</span></div></div></div>` +
       `<div class="tu-bar5" aria-hidden="true"><i style="width:${f.answered}%;background:${esc(f.color)}"></i></div>` +
       `<div class="tu-form-actions">${primary}${f.canReview ? `<button type="button" class="tu-btn quiet" data-tu-act="review" data-id="${esc(f.id)}">Review</button>` : ''}<span class="tu-grow"></span><button type="button" class="tu-kebab" data-tu-act="sheet" data-id="${esc(f.id)}" aria-label="Details and more actions for ${esc(f.title)}" aria-haspopup="dialog">${kebab}</button></div></article>`;
   }
@@ -1949,7 +1952,8 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     let status = store.get(KEYS.status, 'all'); if(!STATUSES.some(s => s[0] === status)) status = 'all';
     const isIn = (f, s) => s === 'all' || (s === 'progress' ? (f.st === 'progress' || f.st === 'suspended') : s === 'done' ? f.st === 'done' && (cat !== 'All' || (() => { try{ return B.completedOn(f.tabKey); }catch(e){ return true; } })()) : f.st === s);
     setRegion('status', STATUSES.map(([id, label]) => `<button type="button" data-tu-status="${id}" aria-pressed="${status === id}">${label} <span>${inCat.filter(f => isIn(f, id)).length}</span></button>`).join(''));
-    const sort = store.get(KEYS.sort, 'default'); const sel = byId('tuSort'); if(sel && sel.value !== sort) sel.value = sort;
+    const kept = store.get(KEYS.sort, 'default'), sort = kept === 'score' && hid() ? 'default' : kept; const sel = byId('tuSort'); // hidden scores must not be readable from the order
+    if(sel){ const so = sel.querySelector('option[value="score"]'); if(so) so.hidden = so.disabled = hid(); if(sel.value !== sort) sel.value = sort; }
     const rank = {progress:0, suspended:0, new:1, done:2}, order = new Map(forms.map((f, i) => [f.id, i]));
     const shown = inCat.filter(f => isIn(f, status)).sort((a, b) => {
       const d = order.get(a.id) - order.get(b.id);
@@ -2009,6 +2013,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     cardAction(id, `[data-action="${act}"]`);
   }
   document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-tu-open-sync]')){ e.preventDefault(); openSync(); } });
+  window.addEventListener('scoreprivacy', () => { if(byId('tuHome')) scheduleLibrary(); try{ paintSheet(); }catch(e){} scheduleSettings(true); scheduleExam(); });
   window.addEventListener('resize', () => { if(byId('tuHome')) scheduleLibrary(); }); // re-measures the "Show all tabs" toggle
   document.addEventListener('click', e => { const p = e.target.closest && e.target.closest('#tuHome .tu-more-panel button'); if(p) p.closest('details')?.removeAttribute('open'); });
 
@@ -2060,11 +2065,11 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     let body = '';
     if(sheetState.tab === 'overview'){
       const third = hasThreeDigit(rec) ? [rec.threeDigitScore || '—', '3-digit'] : [f.answered + '%', 'Answered'];
-      body += `<div class="tu-sheet-stats"><div><b>${f.score == null ? '—' : f.score + '%'}</b><span>Score</span></div><div><b>${esc(third[0])}</b><span>${third[1]}</span></div><div><b>${esc(f.blocks)}</b><span>Blocks</span></div><div><b>${f.marked}</b><span>Marked</span></div></div>`;
+      body += `<div class="tu-sheet-stats"><div><b data-sp="v">${f.score == null ? '—' : f.score + '%'}</b><span>Score</span></div><div><b${hasThreeDigit(rec) ? ' data-sp="v"' : ''}>${esc(third[0])}</b><span>${third[1]}</span></div><div><b>${esc(f.blocks)}</b><span>Blocks</span></div><div><b>${f.marked}</b><span>Marked</span></div></div>`;
       body += `<div class="tu-sheet-actions">${f.canResume ? `<button type="button" class="tu-btn" data-tu-do="resume">${icon(ICONS.play, 18)}Resume</button><button type="button" class="tu-btn outline" data-tu-do="start">New attempt</button>` : `<button type="button" class="tu-btn" data-tu-do="start">${icon(ICONS.play, 18)}${f.startLabel}</button>`}${f.canReview ? `<button type="button" class="tu-btn tonal" data-tu-do="review">${icon('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 18)}Review &amp; score report</button>` : ''}</div>`;
       const c = sheetState.counts;
       if(f.s.answered || f.s.completed){
-        const tile = (pool, n, label) => `<button type="button" class="tu-retest" data-tu-retest="${pool}" ${c && !c.error && !n ? 'disabled' : ''}><b>${c ? (c.error ? '—' : n) : '…'}</b><span>${label}</span></button>`;
+        const tile = (pool, n, label) => `<button type="button" class="tu-retest" data-tu-retest="${pool}" ${c && !c.error && !n ? 'disabled' : ''}><b${pool === 'marked' ? '' : ' data-sp="v"'}>${c ? (c.error ? '—' : n) : '…'}</b><span>${label}</span></button>`;
         body += `<section><h3>Retest from the active attempt</h3><span class="tu-sheet-note">Each retest is saved as its own attempt. The source attempt is never changed.</span><div class="tu-retests">${tile('wrongs', c && c.wrongs, 'Wrongs')}${tile('marked', c && c.marked, 'Marked')}${tile('wrongs_marked', c && c.wrongs_marked, 'Wrongs + marked')}</div></section>`;
       }
       const at = sheetState.attempts;
@@ -2072,15 +2077,15 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
       if(at && at.attempts){
         list = at.attempts.length ? `<div class="tu-list-box" role="radiogroup" aria-label="Active attempt">${at.attempts.map((a, i) => {
           const active = a.attemptId === at.activeAttemptId, sm = a.summary || {};
-          const meta = [active ? 'Active' : '', sm.completed ? 'completed ' + shortDate(a.completedAt || sm.completedAt) : (sm.answered ? sm.answered + ' of ' + sm.total + ' answered' : 'not started'), plural(sm.blockCount || 1, 'block')].filter(Boolean).join(' · ');
-          return `<button type="button" class="tu-attempt" role="radio" aria-checked="${active}" data-tu-attempt="${i + 1}"><span class="tu-radio"></span><div><b>${esc(a.label || 'Attempt ' + (i + 1))}</b><span>${esc(meta)}</span></div><strong>${sm.completed && sm.scorePct != null ? sm.scorePct + '%' : '—'}</strong></button>`;
+          const meta = [active ? 'Active' : '', sm.completed ? 'completed ' + shortDate(a.completedAt || sm.completedAt) : (sm.answered ? (missRetest(a.label) ? 'in progress' : sm.answered + ' of ' + sm.total + ' answered') : 'not started'), plural(sm.blockCount || 1, 'block')].filter(Boolean).join(' · ');
+          return `<button type="button" class="tu-attempt" role="radio" aria-checked="${active}" data-tu-attempt="${i + 1}"><span class="tu-radio"></span><div><b>${esc(a.label || 'Attempt ' + (i + 1))}</b><span>${esc(meta)}</span></div><strong data-sp="v">${sm.completed && sm.scorePct != null ? sm.scorePct + '%' : '—'}</strong></button>`;
         }).join('')}</div><span class="tu-sheet-note">The active attempt drives the card, meters and retests.</span>` : '<span class="tu-sheet-note">No attempts saved yet.</span>';
       }
       body += `<section><h3>Attempts</h3>${list}</section>`;
     } else {
       const rows = [];
       rows.push(`<div class="tu-rowi"><div><b>Library tab</b><span>Where this form appears and which meter it counts toward</span></div><strong>${esc(f.tabLabel)}</strong></div>`);
-      if(hasThreeDigit(rec)) rows.push(`<div class="tu-rowi"><div><b>3-digit score</b><span>Shown on the card when enabled for this tab</span></div><strong>${esc(rec.threeDigitScore || '—')}</strong>${has('[data-action="score3"]') ? '<button type="button" class="tu-btn outline small" data-tu-do="score3">Edit</button>' : ''}</div>`);
+      if(hasThreeDigit(rec)) rows.push(`<div class="tu-rowi"><div><b>3-digit score</b><span>Shown on the card when enabled for this tab</span></div><strong data-sp="v">${esc(rec.threeDigitScore || '—')}</strong>${has('[data-action="score3"]') ? '<button type="button" class="tu-btn outline small" data-tu-do="score3">Edit</button>' : ''}</div>`);
       rows.push(`<div class="tu-rowi"><div><b>Progress file</b><span>Move this form’s attempts as a single file</span></div><button type="button" class="tu-btn outline small" data-tu-do="import-save">Import</button>${f.s.answered || f.s.completed ? '<button type="button" class="tu-btn outline small" data-tu-do="export-save">Export</button>' : ''}</div>`);
       rows.push(`<div class="tu-rowi"><div><b>Images</b><span>${rec.optimized ? 'Optimized' + (rec.imageAssets ? ' · ' + esc(plural(Number(rec.imageAssets), 'asset')) : '') : 'Original images inside the form file'}</span></div><button type="button" class="tu-btn outline small" data-tu-do="optimize">${rec.optimized ? 'Optimize again' : 'Optimize'}</button></div>`);
       body += `<div class="tu-rows">${rows.join('')}</div>`;
@@ -2290,7 +2295,8 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const sub = setup.pool !== 'all' && setup.sourceLabel ? `A retest from “${esc(setup.sourceLabel)}”, saved as its own attempt. The source attempt stays untouched.`
       : setup.sourceLabel ? `Saved as a separate attempt. “${esc(setup.sourceLabel)}” and earlier attempts stay untouched.` : 'This becomes the first attempt for this form.';
     const c = setup.counts || {};
-    const pools = POOLS.map(([id, label]) => { const k = Number(c[id]) || 0, on = setup.pool === id; return `<button type="button" class="tu-pool" role="radio" aria-checked="${on}" data-tu-pool="${id}"${id !== 'all' && !k ? ' disabled' : ''}><b>${k}</b><span>${label}</span></button>`; }).join('');
+    const pools = POOLS.map(([id, label]) => { const k = Number(c[id]) || 0, on = setup.pool === id; return `<button type="button" class="tu-pool" role="radio" aria-checked="${on}" data-tu-pool="${id}"${id !== 'all' && !k ? ' disabled' : ''}><b${/wrongs/.test(id) ? ' data-sp="v"' : ''}>${k}</b><span>${label}</span></button>`; }).join('');
+    const hideN = hid() && /wrongs/.test(String(setup.pool || '')); // a pool of misses: its size is not shown
     const carry = setup.sourceLabel ? `<div class="tu-carry"><span>Carry over from “${esc(setup.sourceLabel)}”</span>${CARRY.map(([k, l]) => chip('tu-carry', k, l, !!startUi.carry[k])).join('')}</div>` : '';
     const quick = B.quick ? B.quick() : null;
     const picked = startPicked(m), qs = picked.reduce((s, b) => s + b.n, 0), mins = picked.reduce((s, b) => s + b.min, 0);
@@ -2299,20 +2305,20 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
       const modes = [['all', 'All blocks', 'In order, one sitting'], ['one', 'One block', 'Pick a single block'], ['choose', 'Choose blocks', 'Any combination, in order']]
         .map(([id, l, h]) => `<button type="button" class="tu-runmode" role="radio" aria-checked="${startUi.run === id}" data-tu-run="${id}"><b>${l}</b><span>${h}</span></button>`).join('');
       const one = startUi.run === 'one';
-      const list = startUi.run === 'all' ? '' : `<div class="tu-blocklist" role="${one ? 'radiogroup' : 'group'}" aria-label="${one ? 'Block to run' : 'Blocks to run'}">${m.blocks.map(b => { const on = one ? startUi.one === b.i : startUi.chosen.has(b.i); return `<button type="button" class="tu-blockpick${one ? ' one' : ''}" role="${one ? 'radio' : 'checkbox'}" aria-checked="${on}" data-tu-block="${b.i}" title="${esc(b.name)}"><i>${on && !one ? check : ''}</i><span><b>${esc(b.short)}</b><small>${b.n} Qs · ${b.min} min</small></span></button>`; }).join('')}</div>` +
+      const list = startUi.run === 'all' ? '' : `<div class="tu-blocklist" role="${one ? 'radiogroup' : 'group'}" aria-label="${one ? 'Block to run' : 'Blocks to run'}">${m.blocks.map(b => { const on = one ? startUi.one === b.i : startUi.chosen.has(b.i); return `<button type="button" class="tu-blockpick${one ? ' one' : ''}" role="${one ? 'radio' : 'checkbox'}" aria-checked="${on}" data-tu-block="${b.i}" title="${esc(b.name)}"><i>${on && !one ? check : ''}</i><span><b>${esc(b.short)}</b><small>${hideN ? '' : b.n + ' Qs · ' + b.min + ' min'}</small></span></button>`; }).join('')}</div>` +
         (startUi.run === 'choose' && !picked.length ? '<span class="tu-note">Pick one or more blocks. They run in order, with breaks between them.</span>' : '');
       runHtml = `<section><h3>Blocks to run</h3><div class="tu-runmodes" role="radiogroup" aria-label="Blocks to run">${modes}</div>${list}</section>`;
     } else if(n === 1){
-      runHtml = `<section><h3>Blocks to run</h3><span class="tu-note">One block · ${m.blocks[0].n} Qs · ${m.blocks[0].min} min. Choose a smaller block size to split it.</span></section>`;
+      runHtml = `<section><h3>Blocks to run</h3><span class="tu-note">${hideN ? 'One block.' : `One block · ${m.blocks[0].n} Qs · ${m.blocks[0].min} min.`} Choose a smaller block size to split it.</span></section>`;
     }
     const sw = [['timer', 'Timer', 'Block and day countdowns, like test day', m.timer], m.hasShuffle ? ['shuffle', 'Shuffle questions', 'Linked case sets always stay together and in order', m.shuffle] : null, ['correct', 'Show correct answer after each item', 'Tutor-style feedback while you work', m.correct]]
       .filter(Boolean).map(([k, l, h, on]) => `<div class="tu-swrow"><div><b>${l}</b><span>${h}</span></div>${switchHtml(k, on, l)}</div>`).join('');
     const label = n <= 1 ? 'Start' : picked.length === 1 ? 'Start block' : `Start ${picked.length} blocks`;
-    const summary = `${qs} questions · ${plural(picked.length, 'block')}${m.timer ? ' · ' + mins + ' min' : ' · untimed'}${m.brk && m.brkMin && picked.length > 1 ? ' + breaks' : ''}`;
+    const summary = hideN ? 'Your selected questions' : `${qs} questions · ${plural(picked.length, 'block')}${m.timer ? ' · ' + mins + ' min' : ' · untimed'}${m.brk && m.brkMin && picked.length > 1 ? ' + breaks' : ''}`;
     const html = `<header class="tu-dlg-head"><div><span class="tu-kicker">${esc(kicker)}</span><h2 id="tuStartTitle">Start ${esc(f.title)}</h2><span class="tu-sub">${sub}</span></div><button type="button" class="tu-round" data-tu-close aria-label="Close">${closeIco}</button></header>` +
       `<div class="tu-dlg-body tu-start-grid" data-tu-scroll="body"><div class="tu-col">` +
         `<section><h3>Questions</h3><div class="tu-pools" role="radiogroup" aria-label="Question pool">${pools}</div>${carry}</section>` +
-        `<section><h3>Blocks &amp; timing</h3>${sizesHtml(m, quick && quick.sourceBlocks > 1)}<div class="tu-inline">${stepper('spq', m.spq + ' sec / Q', 'time per question')}<span class="tu-plan">${esc(planText(m))}</span></div></section>` +
+        `<section><h3>Blocks &amp; timing</h3>${sizesHtml(m, quick && quick.sourceBlocks > 1)}<div class="tu-inline">${stepper('spq', m.spq + ' sec / Q', 'time per question')}<span class="tu-plan">${hideN ? '' : esc(planText(m))}</span></div></section>` +
         `<section class="tu-brk"><div class="tu-swrow"><div><b>Breaks between blocks</b><span>${breakHint(m)}</span></div>${switchHtml('brk', m.brk, 'Breaks between blocks')}</div>${breakControls(m)}</section>` +
       `</div><div class="tu-col">${runHtml}<section class="tu-switches">${sw}</section></div></div>` +
       `<footer class="tu-dlg-foot"><div><b>${esc(summary)}</b><span>Progress saves automatically after every answer.</span></div><button type="button" class="tu-btn tu-go" data-tu-go${!m.ready || !picked.length ? ' disabled' : ''}>${icon(ICONS.play, 18)}${label}</button></footer>`;
@@ -3037,7 +3043,8 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const dot = id => `<button type="button" class="tu-dot" role="radio" aria-checked="${accent === id}" data-tu-pick="${id}" style="background:${ACCENTS[id].brand}" aria-label="${esc(ACCENTS[id].label)}" title="${esc(ACCENTS[id].label)}"></button>`;
     const theme = `<div class="tu-setseg" role="radiogroup" aria-label="Theme">${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Auto']].map(([v, l, ico]) => `<button type="button" role="radio" aria-checked="${mode === v}" data-tu-theme="${v}">${ico ? icon(ICONS[ico], 16) : ''}${l}</button>`).join('')}</div>`;
     return setGroup('look', 'Look', setRow('Theme', '', theme) + setRow('Accent color', 'Also tints the app icon' + (IPAD ? ' (add the app to the Home Screen again to update it)' : ''), `<div class="tu-dots" role="radiogroup" aria-label="Accent color">${Object.keys(ACCENTS).map(dot).join('')}</div>`) + '<div class="tu-setmount" data-tu-mount="libstyle"></div>') +
-      setGroup('exam', 'Exam', setRow('Exam style', 'NBME looks like test day. Modern fits phones.', segBtns('Exam style', [['nbme', 'NBME'], ['modern', 'Modern']], examStyle(), 'data-tu-examstyle')), 'Other exam-screen options stay in the exam’s own Settings menu.');
+      setGroup('exam', 'Exam', setRow('Exam style', 'NBME looks like test day. Modern fits phones.', segBtns('Exam style', [['nbme', 'NBME'], ['modern', 'Modern']], examStyle(), 'data-tu-examstyle')), 'Other exam-screen options stay in the exam’s own Settings menu.') +
+      (window.ScorePrivacy ? setGroup('privacy', 'Privacy', swRow('Hide scores', 'Covers every score, percentage and right or wrong count, in all tabs and reports. Progress stays visible.', 'data-tu-hidescores', hid()), 'Only on this device.') : '');
   }
   const FLAG_HINTS = {meter:'Progress bar on the tab', overall:'Counts in the main ring', completed:'Listed under Completed', chip:'Score chips on cards'};
   function libraryBody(){
@@ -3175,6 +3182,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     ['appearance', 'Accent color', 'accent colour crimson blue teal icon brand'],
     ['appearance', 'Library style', 'library simple classic list layout up next'],
     ['appearance', 'Exam style', 'nbme modern test day phone phones'],
+    ['appearance', 'Hide scores', 'privacy private blur hide cover mask score scores percentage percent results correct incorrect'],
     ['library', 'Card layout', 'card density comfortable compact list grid view cards'],
     ['library', 'Keep CMS forms open', 'cms subject tiles expanded'],
     ['library', 'Tabs', 'library tabs order reorder drag color colour meter overall completed 3-digit score chip custom delete new custom tabs defaults'],
@@ -3515,6 +3523,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
       const p = legacyDo(ds.tab, () => setLegacyEl(legacyIn('#' + id), on));
       if(id === 'setLinkQbank') qbDefaultsSaved('linkToLibrary', on, p);
       return; }
+    if(t.hasAttribute('data-tu-hidescores')){ window.ScorePrivacy.set(!hid()); scheduleSettings(); return; } // every view repaints on the scoreprivacy event
     if(t.hasAttribute('data-tu-cmskeep')){ const on = !keepCms(); store.set(KEYS.cmsKeep, on ? 'on' : 'off'); scheduleLibrary(); scheduleSettings(); return; }
     if(ds.tuDefmode){ const v = ds.tuDefmode; ovSet('mode', v); scheduleSettings(); const p = legacyDo('safety', () => { setLegacyEl(legacyIn('#setDefaultMode'), v); setLegacy('qbankRunMode', v); }); qbDefaultsSaved('defaultMode', v, p); return; }
     if(t.hasAttribute('data-tu-reset')){ legacyDo('qbank', () => clickLegacy('#settingsPanel [data-v9="settings-reset-qbank"]')); return; }
@@ -3671,12 +3680,12 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     rows.forEach(x => { const s = subj.get(x.subject) || {n:0, c:0}; s.n++; if(x.a.chosen === x.a.correct) s.c++; subj.set(x.subject, s); });
     const subjects = Array.from(subj.entries()).sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).slice(0, 8);
     const subjColor = p => p >= 75 ? 'var(--tu-ok)' : p >= 60 ? 'var(--tu-p)' : p >= 45 ? 'var(--tu-warn)' : 'var(--tu-bad)';
-    const subjectsHtml = subjects.length ? subjects.map(([name, s]) => { const p = Math.round(s.c / s.n * 100); return `<div class="tu-subj"><span title="${esc(name)}">${esc(name)}</span><span class="tu-bar"><i style="width:${p}%;background:${subjColor(p)}"></i></span><span><b>${p}%</b> · ${s.n} Q${s.n === 1 ? '' : 's'}</span></div>`; }).join('') : '<span class="tu-rep-meta">No answers yet.</span>';
+    const subjectsHtml = subjects.length ? subjects.map(([name, s]) => { const p = Math.round(s.c / s.n * 100); return `<div class="tu-subj"><span title="${esc(name)}">${esc(name)}</span><span class="tu-bar" data-sp="bar"><i style="width:${p}%;background:${subjColor(p)}"></i></span><span><b data-sp="v">${p}%</b> · ${s.n} Q${s.n === 1 ? '' : 's'}</span></div>`; }).join('') : '<span class="tu-rep-meta">No answers yet.</span>';
     const firstWrong = rows.find(x => x.a.chosen !== x.a.correct);
     // build the new layout and move the existing controls (with their listeners) into it
     const wrap = document.createElement('div'); wrap.className = 'tu-rep-wrap';
-    wrap.innerHTML = `<div class="tu-rep-top"><button type="button" class="tu-rep-home" data-tu-rep-home title="Save and go to Home">${icon(XI.home, 18)}<span>Home</span></button></div><section class="tu-card tu-rep-hero"><div class="tu-rep-copy"><span class="tu-kicker">Score report</span><h1 class="tu-rep-title">${esc(title)}</h1><span class="tu-rep-meta">${esc(meta)}</span><div class="tu-rep-actions" data-tu-slot="review"><button type="button" class="tu-btn" data-tu-review="all">Review all</button>${wrong + blank ? `<button type="button" class="tu-btn tonal" data-tu-review="incorrect">Review incorrect (${wrong + blank})</button>` : ''}<div class="tu-revin" role="radiogroup" aria-label="Review in"><span>Review in</span>${[['nbme', 'NBME'], ['modern', 'Modern']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${examStyle() === v}" data-tu-revin="${v}">${l}</button>`).join('')}</div></div><div class="tu-rep-actions secondary-row" data-tu-slot="files"></div></div>` +
-      `<div class="tu-rep-score"><div class="tu-ring" style="--v:${percent}" role="img" aria-label="Score ${percent} percent, ${correct} of ${total} correct"><div><b>${percent}%</b><span>${correct} / ${total}</span></div></div><div class="tu-legend"><span><i style="background:var(--tu-ok)"></i><b>${correct}</b> correct</span><span><i style="background:var(--tu-bad)"></i><b>${wrong}</b> incorrect</span><span><i style="background:var(--tu-on3)"></i><b>${blank}</b> unanswered</span><span><i style="background:var(--tu-warn)"></i><b>${marked}</b> marked</span>${total ? `<span>${Math.round(secs / total)} s average per question</span>` : ''}</div></div></section>` +
+    wrap.innerHTML = `<div class="tu-rep-top"><button type="button" class="tu-rep-home" data-tu-rep-home title="Save and go to Home">${icon(XI.home, 18)}<span>Home</span></button></div><section class="tu-card tu-rep-hero"><div class="tu-rep-copy"><span class="tu-kicker">Score report</span><h1 class="tu-rep-title">${esc(title)}</h1><span class="tu-rep-meta">${esc(meta)}</span><div class="tu-rep-actions" data-tu-slot="review"><button type="button" class="tu-btn" data-tu-review="all">Review all</button>${wrong + blank ? `<button type="button" class="tu-btn tonal" data-tu-review="incorrect">Review incorrect${hid() ? '' : ` (${wrong + blank})`}</button>` : ''}<div class="tu-revin" role="radiogroup" aria-label="Review in"><span>Review in</span>${[['nbme', 'NBME'], ['modern', 'Modern']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${examStyle() === v}" data-tu-revin="${v}">${l}</button>`).join('')}</div></div><div class="tu-rep-actions secondary-row" data-tu-slot="files"></div></div>` +
+      `<div class="tu-rep-score"><div class="tu-ring" data-sp="ring" style="--v:${percent}" role="img" aria-label="${hid() ? 'Score hidden' : `Score ${percent} percent, ${correct} of ${total} correct`}"><div><b data-sp="big">${percent}%</b><span data-sp="gone">${correct} / ${total}</span></div></div><div class="tu-legend"><span><i style="background:var(--tu-ok)"></i><b data-sp="v">${correct}</b> correct</span><span><i style="background:var(--tu-bad)"></i><b data-sp="v">${wrong}</b> incorrect</span><span><i style="background:var(--tu-on3)"></i><b data-sp="v">${blank}</b> unanswered</span><span><i style="background:var(--tu-warn)"></i><b>${marked}</b> marked</span>${total ? `<span>${Math.round(secs / total)} s average per question</span>` : ''}</div></div></section>` +
       `<div class="tu-rep-row" data-tu-slot="row"><section class="tu-card tu-subjects" aria-label="By subject"><h2 class="tu-h">By subject</h2>${subjectsHtml}</section></div>` +
       `<section class="tu-card tu-qs" aria-label="Questions"><div class="tu-qs-head" data-tu-slot="qhead"><div class="tu-qs-tools" data-tu-slot="tools"><div class="tu-chips" role="group" aria-label="Show"></div></div></div><div data-tu-slot="blocks"></div><div class="tu-qs-foot" aria-live="polite"></div></section>`;
     const slot = n => wrap.querySelector(`[data-tu-slot="${n}"]`);
@@ -3687,10 +3696,12 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const audit = rep.querySelector('.answer-change-audit');
     if(audit){
       const ci = Number(audit.querySelector('.answer-change-box.bad b')?.textContent) || 0, ic = Number(audit.querySelectorAll('.answer-change-box.good b')[0]?.textContent) || 0, net = ic - ci;
-      audit.insertAdjacentHTML('afterbegin', `<div class="tu-audit-head"><h2 class="tu-h">Answer changes</h2><span class="tu-net" style="color:${net > 0 ? 'var(--tu-ok)' : net < 0 ? 'var(--tu-bad)' : 'var(--tu-on3)'}">Net ${net > 0 ? '+' : ''}${net} point${Math.abs(net) === 1 ? '' : 's'}</span></div>`);
+      audit.insertAdjacentHTML('afterbegin', `<div class="tu-audit-head"><h2 class="tu-h">Answer changes</h2><span class="tu-net" data-sp="v" style="color:${net > 0 ? 'var(--tu-ok)' : net < 0 ? 'var(--tu-bad)' : 'var(--tu-on3)'}">Net ${net > 0 ? '+' : ''}${net} point${Math.abs(net) === 1 ? '' : 's'}</span></div>`);
       slot('row').insertBefore(audit, slot('row').firstChild);
     }
-    const tabs = rep.querySelector('.report-tabs'); if(tabs) slot('qhead').insertBefore(tabs, slot('tools'));
+    const tabs = rep.querySelector('.report-tabs');
+    if(tabs && hid()) tabs.querySelectorAll('.report-tab').forEach(b => { b.textContent = b.textContent.replace(/\s*:\s*\d+(\.\d+)?%\s*$/, ''); }); // "Block 1: 62%"
+    if(tabs) slot('qhead').insertBefore(tabs, slot('tools'));
     const sortc = rep.querySelector('.report-sort-controls');
     if(sortc){ sortc.removeAttribute('style'); sortc.querySelectorAll('[style]').forEach(n => n.removeAttribute('style')); const l1 = sortc.querySelector('label[for="reportSort"]'); if(l1) l1.textContent = 'Sort'; const l2 = sortc.querySelector('label[for="reportSortDirection"]'); if(l2) l2.textContent = 'Direction'; slot('tools').appendChild(sortc); }
     rep.querySelectorAll('.report-block').forEach(b => slot('blocks').appendChild(b));
@@ -3720,7 +3731,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     });
     const counts = {all:total, bad:wrong, flag:marked, chg:changed, blank};
     const chips = wrap.querySelector('.tu-chips');
-    chips.innerHTML = [['all','All'],['bad','Incorrect'],['flag','Marked'],['chg','Changed'],['blank','Unanswered']].map(([id, label]) => `<button type="button" class="tu-chip" data-tu-filter="${id}" aria-pressed="${id === 'all'}">${label}<span>${counts[id]}</span></button>`).join('');
+    chips.innerHTML = [['all','All'],['bad','Incorrect'],['flag','Marked'],['chg','Changed'],['blank','Unanswered']].map(([id, label]) => `<button type="button" class="tu-chip" data-tu-filter="${id}" aria-pressed="${id === 'all'}">${label}<span${id === 'bad' || id === 'blank' ? ' data-sp="v"' : ''}>${counts[id]}</span></button>`).join('');
     const applyFilter = () => {
       const f = chips.querySelector('[aria-pressed="true"]')?.dataset.tuFilter || 'all';
       const keep = tr => f === 'all' || (f === 'bad' && tr.dataset.tuSt === 'bad') || (f === 'blank' && tr.dataset.tuSt === 'blank') || (f === 'flag' && tr.dataset.tuFlag) || (f === 'chg' && tr.dataset.tuChg);
@@ -3728,7 +3739,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
       const vis = Array.from(wrap.querySelectorAll('.report-block')).find(b => b.style.display !== 'none');
       const all = vis ? vis.querySelectorAll('tbody tr').length : 0, shownN = vis ? vis.querySelectorAll('tbody tr:not(.tu-hide)').length : 0;
       const bi = vis ? Number(vis.dataset.reportBody) + 1 : 1;
-      wrap.querySelector('.tu-qs-foot').textContent = `Showing ${shownN} of ${all} in block ${bi}`;
+      wrap.querySelector('.tu-qs-foot').textContent = hid() && (f === 'bad' || f === 'blank') ? `Block ${bi}` : `Showing ${shownN} of ${all} in block ${bi}`;
     };
     chips.addEventListener('click', e => { const c = e.target.closest('[data-tu-filter]'); if(!c) return; chips.querySelectorAll('[data-tu-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === c))); applyFilter(); });
     wrap.querySelectorAll('.report-tab').forEach(t => t.addEventListener('click', () => setTimeout(applyFilter, 0)));
@@ -3840,13 +3851,13 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const answered = m.items.filter(x => x.answer != null).length, ro = onlyPos(m);
     const keep = i => !reviewOnly || reviewOnly.items.some(x => x.b === m.block && x.q === i);
     const cells = m.items.map((x, i) => {
-      const done = x.answer != null, bad = m.review && x.answer !== x.correct;
+      const done = x.answer != null, bad = m.review && !hid() && x.answer !== x.correct;
       const cls = ['tux-q', done ? 'done' : '', bad ? 'bad' : '', keep(i) ? '' : 'dim'].filter(Boolean).join(' ');
-      const st = m.review ? (x.answer == null ? 'unanswered' : x.answer === x.correct ? 'correct' : 'incorrect') : (done ? 'answered' : 'not answered');
+      const st = m.review && !hid() ? (x.answer == null ? 'unanswered' : x.answer === x.correct ? 'correct' : 'incorrect') : (done ? 'answered' : 'not answered');
       return `<button type="button" class="${cls}" data-tux-go="${i}" aria-current="${i === m.current}" aria-label="Item ${i + 1}, ${st}${x.flagged ? ', marked' : ''}">${i + 1}${x.flagged ? '<i></i>' : ''}</button>`;
     }).join('');
-    const only = ro ? `<div class="tux-only"><span>${esc(reviewOnly.label[0].toUpperCase() + reviewOnly.label.slice(1))} only${ro.i >= 0 ? ` · ${ro.i + 1} of ${ro.n}` : ` · ${ro.n}`}</span><button type="button" data-tux="only-off">Show all</button></div>` : '';
-    const legend = m.review
+    const only = ro ? `<div class="tux-only"><span>${esc(reviewOnly.label[0].toUpperCase() + reviewOnly.label.slice(1))} only${hid() ? '' : ro.i >= 0 ? ` · ${ro.i + 1} of ${ro.n}` : ` · ${ro.n}`}</span><button type="button" data-tux="only-off">Show all</button></div>` : '';
+    const legend = m.review && !hid()
       ? '<span><i class="done"></i>Correct</span><span><i class="bad"></i>Incorrect or unanswered</span><span><i class="flag"></i>Marked</span><span><i class="cur"></i>Current</span>'
       : '<span><i class="done"></i>Answered</span><span><i class="open"></i>Not answered</span><span><i class="flag"></i>Marked</span><span><i class="cur"></i>Current</span>';
     return `<div class="tux-navhead"><b>Questions</b><span>${answered} / ${m.total} answered</span></div>${only}<div class="tux-grid">${cells}</div><div class="tux-legend">${legend}</div>`;
@@ -3854,7 +3865,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
   function examFootHtml(m){
     const q = m.view === 'question' || m.view === 'review', marked = m.items.filter(x => x.flagged).length, answered = m.items.filter(x => x.answer != null).length;
     const pct = m.total ? Math.round(m.items.filter(x => x.answer != null && x.answer === x.correct).length / m.total * 100) : 0;
-    const note = m.review ? `Block ${m.block + 1} review · ${pct}%` : `${answered} of ${m.total} answered · ${marked} marked`;
+    const note = m.review ? `Block ${m.block + 1} review${hid() ? '' : ` · ${pct}%`}` : `${answered} of ${m.total} answered · ${marked} marked`;
     const ro = onlyPos(m), last = byId('nextBtn') && byId('nextBtn').disabled && !ro;
     const parts = [];
     if(shown('lockBtn') && !m.review) parts.push(`<button type="button" class="tux-fbtn" data-tux="lock">${icon(XI.lock, 16)}Lock</button>`);

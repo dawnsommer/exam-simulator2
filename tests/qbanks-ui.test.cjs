@@ -420,7 +420,7 @@ test('Previous tests: status and mode filters combine; Continue test is not list
   assert.equal((h.match(/class="tq-test"/g) || []).length, 3);
   assert.match(h, /class="tq-cacts"/);
   for (const k of ['Rename', 'Export', 'Delete']) assert.match(h, new RegExp('data-act="' + k.toLowerCase() + '" data-v="[^"]*" title="' + k + '" aria-label="' + k + ' Half way"'), 'Continue card has ' + k);
-  assert.match(h, /aria-label="No score"><span>\u2014<\/span>/);
+  assert.match(h, /aria-label="No score"><span data-sp="v">\u2014<\/span>/);
   assert.equal((h.match(/tq-ring-p/g) || []).length, 1, 'in-progress ring only on the Continue card');
   const fl = f => U.filterLine({ banks: ['A'], filter: f });
   assert.equal(fl({ statuses: ['unused'], subjects: ['S1', 'S2', 'S3'], systems: ['X', 'Y'] }), 'Unused \u00b7 all subjects');

@@ -444,6 +444,7 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
     // draw(true) = background refresh: leaves the DOM (and the charts) alone when nothing would change
     function draw(ifChanged) {
       m = A.compute(getInput());
+      const hid = !!(window.ScorePrivacy && window.ScorePrivacy.on()), cover = () => window.ScorePrivacy.panel(); // Settings > Appearance > Privacy > Hide scores: no score is drawn at all
       const t = m.totals, o = m.outlook, b = m.behaviour, pr = m.prefs;
       const doneN = m.done.length, formsWithAny = m.forms.filter((f) => f.status !== 'new').length;
       if (!formsWithAny) { lastHtml = null; el.innerHTML = `<header class="ta-head"><div class="ta-title"><h1>Analysis</h1><p>Your scores, weak systems and habits, built automatically from your forms.</p></div></header><article class="ta-card ta-empty-card"><h2>Nothing to analyse yet</h2><p>Answer questions in any form from the Library. This page fills in by itself: no logging needed.</p></article>`; return; }
@@ -455,7 +456,7 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
       <button type="button" data-a="scope" data-v="first" aria-pressed="${m.scope === 'first'}">First attempts</button>
       <button type="button" data-a="scope" data-v="all" aria-pressed="${m.scope === 'all'}">Include retests</button>
     </div>
-    <button type="button" class="ta-chip" data-a="exam">${I.cal}<span>${pr.examDate ? 'Test ' + fmtD(pr.examDate) + (pr.target ? ' · target ' + pr.target : '') : 'Set test date'}</span></button>
+    <button type="button" class="ta-chip" data-a="exam">${I.cal}<span>${pr.examDate ? 'Test ' + fmtD(pr.examDate) + (pr.target && !hid ? ' · target ' + pr.target : '') : 'Set test date'}</span></button>
   </div>
 </header>
 <div class="ta-pop" id="taExamPop" hidden>
@@ -465,16 +466,16 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
 </div>
 
 <section class="ta-kpis">
-  ${tile('Score outlook', o.proj != null ? r0(o.proj) : o.recent != null ? r0(o.recent) : '—',
+  ${hid ? tile('Score outlook', '<span data-sp="big"></span>', o.proj != null ? 'projected for test day' : o.recent != null ? 'recent average' : 'no scored forms yet') : tile('Score outlook', o.proj != null ? r0(o.proj) : o.recent != null ? r0(o.recent) : '—',
     o.proj != null ? 'projected for test day' : o.recent != null ? 'average of last ' + Math.min(3, o.n) : 'no scored forms yet',
     o.latest ? 'Latest ' + o.latest.score + (o.latest.est ? ' (est.)' : '') + ' · best ' + o.best + (o.slope != null ? ' · ' + (o.slope >= 0 ? '+' : '−') + Math.abs(o.slope * 7).toFixed(1) + '/week' : '') : '',
     o.proj != null && pr.target ? (o.proj >= pr.target ? 'good' : o.proj >= pr.target - 10 ? 'warn' : 'bad') : '')}
   ${tile('Test day', m.daysLeft == null ? '—' : m.daysLeft > 0 ? String(m.daysLeft) : m.daysLeft === 0 ? 'Today' : 'Done',
     m.daysLeft == null ? '' : m.daysLeft > 0 ? 'days to go' : '', pr.examDate ? fmtDY(pr.examDate) + (m.daysLeft > 13 ? ' · ' + Math.floor(m.daysLeft / 7) + ' weeks' : '') : '<button type="button" class="ta-link" data-a="exam">Set your test date</button>')}
-  ${tile('Accuracy', p1(t.pct), 'correct overall', t.pct30 != null ? 'Last 30 days ' + p1(t.pct30) + ' ' + delta(t.pct30 - t.pct) : 'Nothing in the last 30 days', band(t.pct))}
+  ${hid ? tile('Accuracy', '<span data-sp="big"></span>', 'correct overall') : tile('Accuracy', p1(t.pct), 'correct overall', t.pct30 != null ? 'Last 30 days ' + p1(t.pct30) + ' ' + delta(t.pct30 - t.pct) : 'Nothing in the last 30 days', band(t.pct))}
   ${tile('Questions', k(t.graded), 'graded', formsWithAny + ' forms touched · ' + m.activity.length + ' study days' + (m.last7 ? ' · ' + m.last7 + ' this week' : ''))}
   ${tile('Pace', b.secPerQ != null ? r0(b.secPerQ) + ' s' : '—', 'per question', b.over90 != null ? p0(b.over90) + ' took longer than 90 s' : '', b.secPerQ != null ? (b.secPerQ <= 90 ? 'good' : 'warn') : '')}
-  ${tile('Answer changes', b.changes.n ? (b.changes.net >= 0 ? '+' : '−') + Math.abs(b.changes.net) : '—', 'net points', b.changes.n ? b.changes.wr + ' wrong→right · ' + b.changes.rw + ' right→wrong' : 'Logged on new attempts', b.changes.n ? (b.changes.net >= 0 ? 'good' : 'bad') : '')}
+  ${hid ? tile('Answer changes', '<span data-sp="big"></span>', 'net points') : tile('Answer changes', b.changes.n ? (b.changes.net >= 0 ? '+' : '−') + Math.abs(b.changes.net) : '—', 'net points', b.changes.n ? b.changes.wr + ' wrong→right · ' + b.changes.rw + ' right→wrong' : 'Logged on new attempts', b.changes.n ? (b.changes.net >= 0 ? 'good' : 'bad') : '')}
 </section>
 
 <section class="ta-grid">
@@ -488,20 +489,20 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
 
   <article class="ta-card s4">
     <div class="ta-ch"><div><h2>Up next</h2><p>Picked from your progress</p></div></div>
-    <ul class="ta-next">${m.next.map((n) => `<li><button type="button" data-a="next" data-type="${n.type}" data-id="${esc(n.formId || n.sys || n.subj || '')}">
+    <ul class="ta-next">${(hid ? m.next.filter((n) => n.type !== 'focus') : m.next).map((n) => `<li><button type="button" data-a="next" data-type="${n.type}" data-id="${esc(n.formId || n.sys || n.subj || '')}">
       <span class="ta-ni ${n.type}">${{ resume: I.play, start: I.bolt, retest: I.redo, focus: I.target, cms: I.book }[n.type]}</span>
-      <span class="ta-nt"><b>${esc(n.title)}</b><small>${esc(n.sub)}</small></span></button></li>`).join('') || '<li class="ta-empty">Nothing waiting. Start a form from Home.</li>'}</ul>
+      <span class="ta-nt"><b>${esc(n.title)}</b><small>${esc(hid && n.type === 'retest' ? 'From your last finished form' : n.sub)}</small></span></button></li>`).join('') || '<li class="ta-empty">Nothing waiting. Start a form from Home.</li>'}</ul>
   </article>
 
   <article class="ta-card s5">
-    <div class="ta-ch"><div><h2>Systems</h2><p>% correct by system · line = your average (${p0(t.pct)})${m.unclassified ? ' · ' + m.unclassified + ' questions have no subject tag' : ''}</p></div></div>
+    <div class="ta-ch"><div><h2>Systems</h2><p>% correct by system${hid ? '' : ' · line = your average (' + p0(t.pct) + ')'}${m.unclassified ? ' · ' + m.unclassified + ' questions have no subject tag' : ''}</p></div></div>
     <div class="ta-sys" id="taSys"></div>
   </article>
 
   <article class="ta-card s7">
     <div class="ta-ch"><div><h2>Weak spots across forms</h2><p>Each square is one system in one form, compared with your average. Tap a system to see its topics.</p></div>
       <div class="ta-seg sm" role="group" aria-label="Which forms"><button type="button" data-a="mx" data-v="assess" aria-pressed="${st.mx === 'assess'}">Assessments</button><button type="button" data-a="mx" data-v="cms" aria-pressed="${st.mx === 'cms'}">CMS</button><button type="button" data-a="mx" data-v="all" aria-pressed="${st.mx === 'all'}">All</button></div></div>
-    <div class="ta-mx-legend"><span>Below your average</span><i class="d-3"></i><i class="d-2"></i><i class="d-1"></i><i class="d0"></i><i class="d1"></i><i class="d2"></i><span>Above</span><span class="ta-mx-few"><i class="few"></i>fewer than 3 questions</span></div>
+    <div class="ta-mx-legend" data-sp="gone"><span>Below your average</span><i class="d-3"></i><i class="d-2"></i><i class="d-1"></i><i class="d0"></i><i class="d1"></i><i class="d2"></i><span>Above</span><span class="ta-mx-few"><i class="few"></i>fewer than 3 questions</span></div>
     <div class="ta-mx" id="taMx"></div>
   </article>
 
@@ -527,8 +528,8 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
   <article class="ta-card s4">
     <div class="ta-ch"><div><h2>Habits</h2><p>Marking and changing answers</p></div></div>
     <div class="ta-habits">
-      ${habit('Marked questions', b.marked.pct, b.marked.n, 'Unmarked ' + p0(b.unmarked.pct))}
-      ${b.changes.n ? `<div class="ta-chg"><div class="ta-chg-bar" role="img" aria-label="${b.changes.wr} wrong to right, ${b.changes.rw} right to wrong, ${b.changes.ww} wrong to wrong">
+      ${hid ? cover() : habit('Marked questions', b.marked.pct, b.marked.n, 'Unmarked ' + p0(b.unmarked.pct))}
+      ${hid ? '' : b.changes.n ? `<div class="ta-chg"><div class="ta-chg-bar" role="img" aria-label="${b.changes.wr} wrong to right, ${b.changes.rw} right to wrong, ${b.changes.ww} wrong to wrong">
         <i class="wr" style="flex:${b.changes.wr}"></i><i class="rw" style="flex:${b.changes.rw}"></i><i class="ww" style="flex:${b.changes.ww}"></i></div>
         <div class="ta-chg-l"><span><i class="wr"></i>Wrong → right <b>${b.changes.wr}</b></span><span><i class="rw"></i>Right → wrong <b>${b.changes.rw}</b></span><span><i class="ww"></i>Wrong → wrong <b>${b.changes.ww}</b></span></div>
         <p class="ta-note">${b.changes.wr >= b.changes.rw * 2 ? 'Your changes help: keep changing when you find a real reason.' : b.changes.rw > b.changes.wr ? 'Changes cost you points: stay with your first answer unless you misread.' : 'Changes roughly break even.'} From the change log of ${b.changes.forms} forms.</p></div>` : '<p class="ta-note">Answer changes are logged on new attempts.</p>'}
@@ -537,7 +538,7 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
 
   <article class="ta-card s6" id="taTopicsCard">
     <div class="ta-ch"><div><h2>Topics you miss${st.sys ? ' · ' + esc((m.systems.find((s) => s.id === st.sys) || {}).name || '') : ''}</h2><p>From the forms you've done, most missed first</p></div>${st.sys ? `<button type="button" class="ta-btn quiet sm" data-a="sys" data-v="">${I.close}All systems</button>` : ''}</div>
-    <ol class="ta-topics">${topicRows()}</ol>
+    ${hid ? cover() : `<ol class="ta-topics">${topicRows()}</ol>`}
   </article>
 
   <article class="ta-card s6">
@@ -552,7 +553,12 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
       drawCharts();
       return true;
     }
-    function drawCharts() { drawTrend(); drawSys(); drawMx(); drawTime(); drawStam(); drawCal(); drawnW = el.clientWidth; }
+    const hidden = () => !!(window.ScorePrivacy && window.ScorePrivacy.on());
+    function drawCharts() {
+      if (hidden()) ['taTrend', 'taSys', 'taMx', 'taTime', 'taStam'].forEach((id) => { const b = el.querySelector('#' + id); if (b) b.innerHTML = window.ScorePrivacy.panel(); });
+      else { drawTrend(); drawSys(); drawMx(); drawTime(); drawStam(); }
+      drawCal(); drawnW = el.clientWidth;
+    }
 
     // ---------- pieces
     function delta(d) { if (d == null || isNaN(d)) return ''; const up = d >= 0; return `<span class="ta-delta ${up ? 'up' : 'dn'}">${up ? I.up : I.down}${Math.abs(d).toFixed(1)}</span>`; }
@@ -568,11 +574,11 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
       if (done && st.edit === f.id) foot = `<form class="ta-sf" data-id="${id}"><input name="s" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="245" value="${f.scoreSaved || ''}" aria-label="3-digit score for ${esc(f.name)}"><button type="submit" aria-label="Save score">${I.check}</button></form>`;
       else if (done && f.scoreSaved == null) foot = `<button type="button" class="ta-add" data-a="score" data-id="${id}">${I.plus}Add score</button>`;
       else if (done) foot = `<button type="button" class="ta-sedit" data-a="score" data-id="${id}" aria-label="Edit 3-digit score for ${esc(f.name)}" title="Edit score">${I.pen}</button>`;
-      return `<div class="ta-fc ${f.status}${st.edit === f.id ? ' editing' : ''}"><button type="button" class="ta-fcm" data-a="form" data-id="${id}" title="${esc(f.name)}${f.date && done ? ' · ' + fmtDY(f.date) : ''}${f.scoreEst ? ' · ≈ estimate from % correct' : ''}"><b>${f.n}</b>${v ? `<span>${v}</span>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>${foot}</div>`;
+      return `<div class="ta-fc ${f.status}${st.edit === f.id ? ' editing' : ''}"><button type="button" class="ta-fcm" data-a="form" data-id="${id}" title="${esc(f.name)}${f.date && done ? ' · ' + fmtDY(f.date) : ''}${f.scoreEst && !hidden() ? ' · ≈ estimate from % correct' : ''}"><b>${f.n}</b>${v ? `<span${done ? ' data-sp="v"' : ''}>${v}</span>` : ''}${sub ? `<small>${done && hidden() ? 'done' + (f.retakes.length ? ' · ↻' : '') : sub}</small>` : ''}</button>${foot}</div>`;
     }
     // Score converter: one row, form + % correct → unofficial 3-digit. Starts on your latest finished assessment.
     function converter() {
-      const list = A.convertible ? A.convertible() : []; if (!list.length) return '';
+      const list = A.convertible ? A.convertible() : []; if (!list.length || hidden()) return ''; // it starts on your latest real result
       if (!st.cv || !list.some((c) => c.key === st.cv.key)) {
         const last = [...m.done].reverse().find((f) => f.model && f.pct != null && list.some((c) => c.key === f.model));
         st.cv = { key: last ? last.model : list[0].key, pct: last ? String(Math.round(last.pct * 10) / 10) : '' };
@@ -599,8 +605,8 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
         () => { form.classList.remove('busy'); form.classList.add('bad'); i.focus(); });
     }
     function cmsRow(s) {
-      const segs = s.forms.map((f) => `<i class="${f.status}" title="${esc(f.name)}${f.status === 'done' ? ' · ' + p0(f.pct) : f.status === 'progress' ? ' · ' + Math.round(f.progressPct) + '% done' : ''}"></i>`).join('');
-      return `<div class="ta-cr"><span class="ta-cn">${esc(s.name)}</span><span class="ta-cs">${segs}</span><span class="ta-cv"><b>${s.done}/${s.total}</b>${s.pct != null ? `<span class="${band(s.pct)}">${p0(s.pct)}</span>` : '<span class="mut">—</span>'}</span></div>`;
+      const segs = s.forms.map((f) => `<i class="${f.status}" title="${esc(f.name)}${f.status === 'done' ? (hidden() ? '' : ' · ' + p0(f.pct)) : f.status === 'progress' ? ' · ' + Math.round(f.progressPct) + '% done' : ''}"></i>`).join('');
+      return `<div class="ta-cr"><span class="ta-cn">${esc(s.name)}</span><span class="ta-cs">${segs}</span><span class="ta-cv"><b>${s.done}/${s.total}</b>${s.pct != null ? `<span class="${hidden() ? '' : band(s.pct)}" data-sp="v">${p0(s.pct)}</span>` : '<span class="mut">—</span>'}</span></div>`;
     }
     function habit(label, p, n, note) {
       return `<div class="ta-hb"><div class="ta-hbt"><span>${label}</span><b>${p0(p)}</b></div><div class="ta-meter"><i style="width:${p || 0}%"></i></div><small>${n} questions · ${note}</small></div>`;
@@ -613,6 +619,7 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
     }
     function shadowCard(sh) {
       const ERR = { 1: 'Careless', 2: 'Knowledge gap', 3: 'Misapplied', 4: 'Differential', 5: 'Between two', 6: 'Lucky', 7: 'Shaky' };
+      if (hidden()) return `<article class="ta-card s12"><div class="ta-ch"><div><h2>Why you miss</h2><p>From ThunderShadow</p></div></div>${window.ScorePrivacy.panel()}</article>`;
       const rows = Object.entries(sh.codes).sort((a, b) => b[1] - a[1]);
       const max = Math.max(1, ...rows.map((r) => r[1]));
       return `<article class="ta-card s12"><div class="ta-ch"><div><h2>Why you miss</h2><p>From ThunderShadow · ${sh.n} logged</p></div></div><div class="ta-why">${rows.map(([c, n]) => `<div class="ta-wr"><span>${esc(ERR[c] || c)}</span><span class="ta-meter"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></article>`;
@@ -738,7 +745,7 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
           const key = new Date(d * 864e5).toISOString().slice(0, 10), a = byDay[key];
           const x = 16 + wk * (cs + gap), y = 16 + r * (cs + gap);
           if (r === 0) { const mo = new Date(d * 864e5).getUTCMonth(); if (mo !== lastM) { lastM = mo; g += `<text x="${x}" y="10" class="ax sm">${MON[mo]}</text>`; } }
-          g += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="3" class="cal l${a ? lvl(a.q) : 0}${d === today ? ' today' : ''}" ${a ? `data-tip="${fmtDY(key)}|${a.q} questions · ${p0(a.pct)} correct|${esc(a.forms.join(', '))}"` : `data-tip="${fmtDY(key)}|no questions"`}/>`;
+          g += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" rx="3" class="cal l${a ? lvl(a.q) : 0}${d === today ? ' today' : ''}" ${a ? `data-tip="${fmtDY(key)}|${a.q} questions${hidden() ? '' : ' · ' + p0(a.pct) + ' correct'}|${esc(a.forms.join(', '))}"` : `data-tip="${fmtDY(key)}|no questions"`}/>`;
         }
       }
       const h = 16 + 7 * (cs + gap) + 22;
@@ -994,6 +1001,7 @@ ${A}.ta-pending{min-height:101vh}
     }
     return true;
   }
+  let privacyStale = false; // Hide scores was switched while this tab was closed: redraw before it shows again
   const isOpen = () => !!(byId('analysisPanel') && byId('analysisPanel').classList.contains('active'));
   function close() {
     byId('analysisPanel')?.classList.remove('active');
@@ -1001,6 +1009,7 @@ ${A}.ta-pending{min-height:101vh}
   }
   function open() {
     if (!ensure()) return;
+    if (privacyStale) { privacyStale = false; if (ui && data) ui.redraw(); }
     wrapMode();
     document.querySelectorAll('#menu .mode-panel.active').forEach((p) => p.classList.remove('active'));
     document.querySelectorAll('#menu aside.modern-sidebar .menu-tab.active').forEach((t) => t.classList.remove('active'));
@@ -1078,6 +1087,7 @@ ${A}.ta-pending{min-height:101vh}
   function wrapMode() {
     document.querySelectorAll('#menu .mode-panel').forEach((p) => { if (p.id === 'analysisPanel' || seen.has(p)) return; seen.add(p); panelObs.observe(p, { attributes: true, attributeFilter: ['class'] }); });
   }
+  window.addEventListener('scoreprivacy', () => { if (!ui || !data) return; if (isOpen()) ui.redraw(); else privacyStale = true; });
   // Results change after an exam: refresh the next time the tab opens (and now, if it is open).
   window.addEventListener('focus', () => { if (isOpen() && Date.now() - lastLoad > 3000) load(); });
   function boot() {
