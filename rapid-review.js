@@ -97,6 +97,7 @@ background:var(--rr-bg);color:var(--rr-t);font-family:var(--rr-ff,Arial,Helvetic
 .rr-ht .k{font-size:.72em;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-right:6px}
 .rr-ht.h{border-color:var(--rr-okb)}.rr-ht.h .k{color:var(--rr-okt)}
 .rr-ht.t{border-color:var(--rr-wb)}.rr-ht.t .k{color:var(--rr-wt)}
+.rr-ht .rr-nh{margin-top:3px}.rr-ht.t .rr-nh .k{color:var(--rr-okt)}
 .rr-o{display:grid;grid-template-columns:1.55em minmax(0,1fr);gap:0 9px;padding:6px 8px;border-radius:6px;align-items:start;border-left:3px solid transparent}
 .rr-tbl .rr-o{grid-template-columns:1.55em minmax(0,1fr) minmax(0,30%);border-radius:0;border-top:1px solid var(--rr-b2)}
 .rr-tbl .rr-o:first-of-type{border-top:0}
@@ -464,7 +465,12 @@ ${hlHideCss()}
     const {q, it} = c, n = (q.choices || []).length;
     const pick = pickOf();
     const cor = Number(q.correct), wrong = pick != null && pick !== cor;
-    const tempt = wrong && it.options && it.options[LT[pick]] && it.options[LT[pick]].tempting;
+    // bait line (user 2026-12-15, same as the revision book): a wrong pick, or a right answer whose 1st pick was wrong,
+    // shows that choice's "tempting" text, then its "Not here" fit as "But not here" (the fit's own prefix dropped)
+    let first = null; try{ const f = state.firstAnswers && state.firstAnswers[state.current]; if(f != null && f !== '' && Number.isInteger(Number(f))) first = Number(f); }catch(e){}
+    const firstWrong = !wrong && pick != null && first != null && first !== cor && first < n;
+    const bi = wrong ? pick : firstWrong ? first : -1, bo = bi >= 0 && it.options ? it.options[LT[bi]] || {} : {};
+    const tempt = bi >= 0 && bo.tempting, notHere = tempt && typeof bo.fit === 'string' ? bo.fit.replace(/^\s*not here\s*:\s*/i, '').trim() : '';
     const alg = it.algorithm, trig = it.triggers || [];
     const card = topicOf(c);
     // Topic stays the chosen sub-tab while paging; a question without a card shows Overview, the next card question returns to Topic
@@ -492,7 +498,8 @@ ${hlHideCss()}
       }
       const rt = ruleTrapOf(q);
       body = callHtml(it, rt)
-        + (rt ? '' : `<div class="rr-ht t"><span class="k">${tempt ? 'Why ' + LT[pick] + ' pulled you' : 'Trap'}</span>${esc(tempt ? cap(tempt) + '.' : it.trap)}</div>`)
+        + (rt ? '' : `<div class="rr-ht t"><span class="k">${tempt ? 'Why ' + LT[bi] + (wrong ? ' pulled you' : ' nearly got you') : 'Trap'}</span>${esc(tempt ? cap(tempt) + '.' : it.trap)}`
+          + (notHere ? `<div class="rr-nh"><span class="k">But not here</span>${esc(cap(notHere).replace(/\.?$/, '.'))}</div>` : '') + '</div>')
         + mid
         + (alg ? `<div class="rr-sec">${pathHtml(alg)}</div>` : '');
     }
