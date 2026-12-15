@@ -311,8 +311,8 @@ root.TAScoreModels=api;if(typeof module==='object'&&module.exports)module.export
     for (const f of forms) {
       const doc = (input.progress || {})[f.id]; const att = doc && (doc.attempts || []).find((a) => a && a.session && a.type === 'initial');
       if (!att) continue; let any = false;
-      (att.session.blocks || []).forEach((b) => {
-        const by = {}; ((b && (b.changes || b.answerChangeLog)) || []).forEach((e) => { (by[e.item] || (by[e.item] = [])).push(e); });
+      (att.session.blocks || []).forEach((b, bi) => {
+        const by = {}; ((b && (b.changes || (typeof resolveFirstAnswers === 'function' ? resolveFirstAnswers(att.session, bi).flatMap((x) => x.log) : b.answerChangeLog))) || []).forEach((e) => { (by[e.item] || (by[e.item] = [])).push(e); });
         for (const list of Object.values(by)) {
           list.sort((x, y) => String(x.at).localeCompare(String(y.at)));
           const orig = list[0].from, fin = list[list.length - 1].to, cor = list[list.length - 1].correct;

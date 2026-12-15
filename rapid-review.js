@@ -56,14 +56,24 @@ background:var(--rr-bg);color:var(--rr-t);font-family:var(--rr-ff,Arial,Helvetic
 .rr-pane .rr-sub{font:inherit;font-size:.875em;font-weight:600;border:0;border-radius:7px;background:none;color:var(--rr-m);padding:5px 14px;margin:0;cursor:pointer;box-shadow:none;height:auto}
 .rr-pane .rr-sub.on{background:var(--rr-segon);color:var(--rr-t);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .rr-pane :is(.rr-sub,.rr-zoom button,.rr-more):focus-visible{outline:2px solid var(--rr-at);outline-offset:2px}
-.rr-pane .rr-time{font-size:.95em;font-weight:600;color:var(--rr-t);white-space:nowrap}.rr-pane .rr-time b{font-weight:700;color:var(--rr-t)}
+.rr-pane .rr-time{--c:var(--rr-t);--bar:var(--rr-okb);display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rr-b);background:var(--rr-s);border-radius:99px;padding:3px 13px 4px 9px;color:var(--c);font-size:.95em;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr-pane .rr-time svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none}
+.rr-pane .rr-time.slow{--c:var(--rr-wt);--bar:var(--rr-wb);background:var(--rr-wbg);border-color:var(--rr-wb)}
+.rr-pane .rr-tv{display:flex;flex-direction:column;gap:3px;min-width:58px}.rr-pane .rr-tv b{font-weight:700}.rr-pane .rr-tv small{font-size:.78em;font-weight:600;margin-left:.06em}
+.rr-pane .rr-pace{position:relative;display:block;height:4px;border-radius:9px;background:var(--rr-b)}.rr-pane .rr-pace i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--bar)}.rr-pane .rr-pace u{position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--rr-t)}
+.rr-pane .rr-chg{font-size:.95em;font-weight:700;color:var(--rr-t);display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px}.rr-pane .rr-chg em{font-style:normal;font-weight:400;color:var(--rr-m)}
+.rr-pane .rr-chg i{font-style:normal;width:1.55em;height:1.55em;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.85em;line-height:1;border:1.5px solid currentColor}
+.rr-pane .rr-chg .ok{color:#2f6b0e}.rr-pane .rr-chg .bad{color:#a32d2d}.rr-pane.rr-dark .rr-chg .ok{color:#7ddc8f}.rr-pane.rr-dark .rr-chg .bad{color:#ff8a8a}
+.rr-pane .rr-chg .end{border-color:transparent}.rr-pane .rr-chg .end.ok{background:#2f6b0e;color:#fff}.rr-pane .rr-chg .end.bad{background:#a32d2d;color:#fff}.rr-pane.rr-dark .rr-chg .end.ok{background:#7ddc8f;color:#000}.rr-pane.rr-dark .rr-chg .end.bad{background:#ff8a8a;color:#000}
 .rr-pane.rr-dark .rr-seg{background:#000;border:1px solid #fff;padding:2px;gap:3px}
 .rr-pane.rr-dark .rr-sub{color:#fff;font-weight:700;border:1px solid transparent}
 .rr-pane.rr-dark .rr-sub:hover{background:#222}
 .rr-pane.rr-dark .rr-sub.on{background:#94eaff;color:#000;border-color:#94eaff;box-shadow:none}
-.rr-pane .rr-zoom{margin-left:auto;display:flex;gap:3px}
-.rr-pane .rr-zoom button{font:inherit;font-size:.75em;border:1px solid var(--rr-b);background:transparent;color:var(--rr-m);border-radius:6px;width:28px;height:24px;cursor:pointer;padding:0;margin:0}
-.rr-pane .rr-zoom button.rr-zr{width:auto;padding:0 7px}
+.rr-pane .rr-zoom{margin-left:auto;position:relative}
+.rr-pane .rr-zoom button{font:inherit;font-size:.82em;font-weight:600;border:1px solid transparent;background:transparent;color:var(--rr-m);border-radius:7px;min-width:34px;height:30px;cursor:pointer;padding:0 7px;margin:0}
+.rr-pane .rr-zoom .rr-aa:hover,.rr-pane .rr-zoom .rr-aa[aria-expanded=true]{border-color:var(--rr-b);color:var(--rr-t)}
+.rr-pane .rr-zpop{position:absolute;right:0;top:calc(100% + 6px);display:flex;align-items:center;gap:4px;background:var(--rr-bg);border:1px solid var(--rr-b);border-radius:10px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);white-space:nowrap}
+.rr-pane .rr-zpop button{border-color:var(--rr-b);color:var(--rr-t)}.rr-pane .rr-zpop button:disabled{opacity:.4;cursor:default}.rr-pane .rr-zpop b{min-width:3.2em;text-align:center;font-size:.85em;font-weight:700}
 .rr-lab{font-size:.72em;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--rr-m);margin:12px 0 4px}
 .rr-call{margin-top:10px;background:var(--rr-abg);border-left:3px solid var(--rr-ab);border-radius:0 6px 6px 0;padding:6px 10px 7px}
 .rr-task{display:block;font-size:.72em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rr-at);margin-bottom:3px}
@@ -444,6 +454,22 @@ ${hlHideCss()}
   }
   // the explanation's own "Time spent" value (the app draws it in its answer panel, which stays in the page while this tab is open)
   const spent = () => { const e = document.querySelector('#workspace .time-spent-value'); return e ? e.textContent.trim() : ''; };
+  // time pill: clock + "2m 41s" with small units ("48s" under a minute; same in the revision book), the pace line under it (full = 3 min, the mark = 90 s, the revision book's pace); amber over 90 s
+  const PACE = 90;
+  function timeTag(){
+    const t = spent(); if(!t) return '';
+    const m = t.match(/^(?:(\d+)\s*hrs?\D+)?(\d+)\s*mins?\D+(\d+)\s*secs?/i); if(!m) return `<span class="rr-time">${esc(t)}</span>`;
+    const sec = (+m[1] || 0) * 3600 + m[2] * 60 + +m[3], slow = sec > PACE;
+    return `<span class="rr-time${slow ? ' slow' : ''}" title="Time spent: ${esc(t)}. The mark on the line is ${PACE} seconds."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 2.5h5"/></svg><span class="rr-tv"><b aria-label="Time spent ${esc(t)}">${sec >= 60 ? `${Math.floor(sec / 60)}<small>m</small> ${String(sec % 60).padStart(2, '0')}` : sec}<small>s</small></b><span class="rr-pace" aria-hidden="true"><i style="width:${Math.min(100, +(sec / PACE * 50).toFixed(1))}%"></i><u></u></span></span></span>`;
+  }
+  // the whole answer path: circled letters in click order, the final one filled (= the book's top bar)
+  const pathTag = (path, cor) => path.length ? `<span class="rr-chg" title="Every answer you picked, in order">${path.map((c, i) => `<i class="${c === cor ? 'ok' : 'bad'}${i === path.length - 1 ? ' end' : ''}" aria-label="${LT[c]} ${c === cor ? 'correct' : 'incorrect'}">${LT[c] || '?'}</i>`).join('<em>→</em>')}</span>` : '';
+  // text size: one quiet Aa button; the saved size applies everywhere, so the steps and the reset stay in its little menu
+  let zOpen = false;
+  function zoomTag(){
+    const z = getZ();
+    return `<span class="rr-zoom"><button type="button" class="rr-aa" data-rr-aa aria-label="Text size" aria-expanded="${zOpen}" title="Text size (${Math.round(z * 100)}%)">Aa</button>${zOpen ? `<span class="rr-zpop" role="group" aria-label="Text size"><button type="button" data-rr-z="-1" aria-label="Smaller text"${z <= 0.8 ? ' disabled' : ''}>A−</button><b aria-live="polite">${Math.round(z * 100)}%</b><button type="button" data-rr-z="1" aria-label="Larger text"${z >= 1.3 ? ' disabled' : ''}>A+</button><button type="button" class="rr-zr" data-rr-z="0"${z === 1 ? ' disabled' : ''}>Reset</button></span>` : ''}</span>`;
+  }
   const hlSig = () => { try{ return JSON.stringify(hlList()); }catch(e){ return ''; } };
   // Topic sub-tab: the card for the item's topic id, carried in the same file's "topics" block (null when absent or malformed)
   function topicOf(c){
@@ -467,7 +493,7 @@ ${hlHideCss()}
     const cor = Number(q.correct), wrong = pick != null && pick !== cor;
     // bait line (user 2026-12-15, same as the revision book): a wrong pick, or a right answer whose 1st pick was wrong,
     // shows that choice's "tempting" text, then its "Not here" fit as "But not here" (the fit's own prefix dropped)
-    let first = null; try{ const f = state.firstAnswers && state.firstAnswers[state.current]; if(f != null && f !== '' && Number.isInteger(Number(f))) first = Number(f); }catch(e){}
+    let first = null, path = []; try{ const f = resolveFirstAnswers(activeSession, blockPointer)[state.current]; if(f){ first = f.mark; path = f.path; } }catch(e){}
     const firstWrong = !wrong && pick != null && first != null && first !== cor && first < n;
     const bi = wrong ? pick : firstWrong ? first : -1, bo = bi >= 0 && it.options ? it.options[LT[bi]] || {} : {};
     const tempt = bi >= 0 && bo.tempting, notHere = tempt && typeof bo.fit === 'string' ? bo.fit.replace(/^\s*not here\s*:\s*/i, '').trim() : '';
@@ -476,7 +502,7 @@ ${hlHideCss()}
     // Topic stays the chosen sub-tab while paging; a question without a card shows Overview, the next card question returns to Topic
     if(wantTopic && card) sub = 'topic';
     if(sub === 'path' || (sub === 'topic' && !card)) sub = 'over';
-    const bar = `<div class="rr-bar"><div class="rr-seg" role="tablist" aria-label="Rapid review sections">${[['over', 'Overview'], ['opt', 'Options'], ['stem', 'Stem']].concat(card ? [['topic', 'Topic']] : []).map(([k, l]) => `<button type="button" role="tab" aria-selected="${sub === k}" class="rr-sub ${sub === k ? 'on' : ''}" data-rr-sub="${k}">${l}</button>`).join('')}</div>${spent() ? `<span class="rr-time"><b>Time spent:</b> ${esc(spent())}</span>` : ''}<span class="rr-zoom"><button type="button" data-rr-z="-1" aria-label="Smaller text">A−</button><button type="button" class="rr-zr" data-rr-z="0" aria-label="Reset text size">${Math.round(getZ() * 100)}%</button><button type="button" data-rr-z="1" aria-label="Larger text">A+</button></span></div>`;
+    const bar = `<div class="rr-bar"><div class="rr-seg" role="tablist" aria-label="Rapid review sections">${[['over', 'Overview'], ['opt', 'Options'], ['stem', 'Stem']].concat(card ? [['topic', 'Topic']] : []).map(([k, l]) => `<button type="button" role="tab" aria-selected="${sub === k}" class="rr-sub ${sub === k ? 'on' : ''}" data-rr-sub="${k}">${l}</button>`).join('')}</div>${timeTag()}${pathTag(path, cor)}${zoomTag()}</div>`;
     let body;
     if(sub === 'opt'){
       const all = []; for(let i = 0; i < n; i++) all.push(i);
@@ -575,11 +601,12 @@ ${hlHideCss()}
   }
   let hlTimer = 0;
   const hlSoon = () => { clearTimeout(hlTimer); hlTimer = setTimeout(hlFromSelection, 200); };
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && zOpen){ zOpen = false; schedule(); e.stopPropagation(); } }, true);
   document.addEventListener('mouseup', hlSoon); document.addEventListener('touchend', hlSoon); document.addEventListener('keyup', e => { if(e.shiftKey) hlSoon(); });
 
   /* ---------- placing the tabs ---------- */
   function paint(pane, c, panel){
-    const pick = pickOf(), sig = c.q.qid + '|' + pick + '|' + sub + '|' + getZ() + '|' + spent() + '|' + rrtOn() + '|' + hlSig();
+    const pick = pickOf(), sig = c.q.qid + '|' + pick + '|' + sub + '|' + getZ() + '|' + spent() + '|' + rrtOn() + '|' + zOpen + '|' + hlSig();
     pane.style.setProperty('--rr-z', getZ());
     if(pane.dataset.sig !== sig){ const keep = pane.scrollTop; pane.innerHTML = render(c); pane.dataset.sig = sig; applyHL(pane); pane.scrollTop = keep; }
     const stem = document.getElementById('stem');
@@ -964,11 +991,13 @@ ${S} .rr-link:focus-visible{outline:2px solid var(--tu-p);outline-offset:2px}
   };
   document.addEventListener('click', e => {
     const t = e.target; if(!t || !t.closest) return;
+    if(zOpen && !t.closest('.rr-zoom')){ zOpen = false; schedule(); }
     const hs = t.closest('.rr-pane .rr-hl'); if(hs){ const sl = window.getSelection(); if(!sl || sl.isCollapsed){ hlRemove(hs); return; } }
     if(t.closest('[data-rr-check]')){ sync(true); return; }
     if(t.closest('[data-rr-arr]')){ arrOpen = !arrOpen; schedule(); return; }
     const sb = t.closest('[data-rr-sub]');
     if(sb){ sub = sb.getAttribute('data-rr-sub'); if(sub === 'path') sub = 'over'; wantTopic = sub === 'topic'; schedule(); return; }
+    if(t.closest('[data-rr-aa]')){ zOpen = !zOpen; schedule(); return; }
     const zb = t.closest('[data-rr-z]');
     if(zb){ const dz = Number(zb.getAttribute('data-rr-z')); ls.set(ZOOM, String(dz === 0 ? 1 : Math.max(0.8, Math.min(1.3, +(getZ() + 0.05 * dz).toFixed(2))))); schedule(); return; }
     if(t.closest('[data-rr-rf]')){ ls.set(RULEFIRST, ruleFirst() ? '0' : '1'); rerender(); schedule(); return; }

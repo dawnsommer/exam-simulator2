@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 79;
+  const TU_RELEASE = 80;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -3713,7 +3713,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     try{ results = getCompletedResults(); }catch(e){}
     let blocks = results.length ? results : ((typeof activeSession !== 'undefined' && activeSession && activeSession.blocks) || []).map(b => b && b.result).filter(Boolean);
     const rows = [];
-    blocks.forEach((r, bi) => (r.answers || []).forEach(a => { const q = questionFor(r, bi, a); rows.push({b:bi, a, q, subject:subjectOf(a, q), topic:topicOf(a, q), changed:changedAnswer(a)}); }));
+    blocks.forEach((r, bi) => withFirstAnswers(activeSession, r, bi).forEach(a => { const q = questionFor(r, bi, a); rows.push({b:bi, a, q, subject:subjectOf(a, q), topic:topicOf(a, q), changed:changedAnswer(a)}); }));
     const total = rows.length, correct = rows.filter(x => x.a.chosen !== null && x.a.chosen !== undefined && (x.a.isCorrect || x.a.chosen === x.a.correct)).length;
     const blank = rows.filter(x => x.a.chosen === null || x.a.chosen === undefined).length, wrong = total - correct - blank;
     const marked = rows.filter(x => x.a.flagged).length, changed = rows.filter(x => x.changed).length;
@@ -3771,7 +3771,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
         if(cells[0] && x.a.flagged && !cells[0].querySelector('.tu-flag')) cells[0].insertAdjacentHTML('beforeend', `<svg class="tu-flag" width="13" height="13" viewBox="0 0 24 24" role="img" aria-label="Marked"><path d="M5 21V4h11l-2 4 2 4H5" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg>`);
         if(cells[4] && !cells[4].querySelector('.tu-time')){ const sec = Number(x.a.questionTimeSeconds) || 0; cells[4].innerHTML = `<span class="tu-time"><i><em class="${sec > 90 ? 'slow' : ''}" style="width:${Math.round(sec / slowest * 100)}%"></em></i>${esc(cells[4].textContent)}</span>`; }
         const td = document.createElement('td');
-        if(x.changed && x.a.firstChosen != null){ const good = x.a.chosen === x.a.correct; td.innerHTML = `<span class="tu-chg ${good ? 'good' : 'bad'}">${LET[x.a.firstChosen] || '?'} → ${x.a.chosen == null ? '—' : (LET[x.a.chosen] || '?')}</span>`; }
+        if(x.changed && x.a.firstChosen != null){ const good = x.a.chosen === x.a.correct; td.innerHTML = `<span class="tu-chg ${good ? 'good' : 'bad'}">${(x.a.changePath && x.a.changePath.length ? x.a.changePath : [x.a.firstChosen, x.a.chosen]).map(c => c == null ? '—' : LET[c] || '?').join(' → ')}</span>`; }
         else td.innerHTML = '<span class="tu-chg">—</span>';
         tr.insertBefore(td, tr.lastElementChild);
         tr.dataset.tuSt = x.a.chosen == null ? 'blank' : (x.a.chosen === x.a.correct ? 'ok' : 'bad');
@@ -4610,12 +4610,14 @@ ${PD} #statusRows .status-row:is(.current,:hover) .v2111-review-symbol.bad{color
 ${RV} .tun-rvchg{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:10px;font-size:13px;line-height:18px;border:1px solid}
 ${RV} .tun-rvchg.ci{background:#fdecec;color:#a00;border-color:#f0b4b4}
 ${RV} .tun-rvchg.ic{background:#e9f5e9;color:#035e03;border-color:#a8d5a8}
+${RV} .tun-rvchg.ii,${RV} .tun-rvchg.cc{background:#f1f1f1;color:#333;border-color:#c4c4c4}
 ${RV} .tun-rvchg i{width:14px;height:14px;flex:none;background:center/14px no-repeat}
 ${RV} .tun-rvchg i.ok{background-image:${NI.rvOk}}${RV} .tun-rvchg i.bad{background-image:${NI.rvBad}}
 ${RV} .answers .answer[data-tun-first]{position:relative!important}
 ${RV} .answers .answer[data-tun-first]::after{content:"\\2190\\00a0 your first answer"!important;position:absolute!important;left:100%!important;top:9px!important;margin-left:14px!important;white-space:nowrap!important;font:italic 13px/18px Arial,Helvetica,sans-serif!important;color:#555!important;pointer-events:none!important;display:block!important;background:none!important;border:0!important;width:auto!important;height:auto!important}
 ${RVD} .tun-rvchg.ci{background:#000;color:#ff7a7a;border-color:#ff5a5a}
 ${RVD} .tun-rvchg.ic{background:#000;color:#5fe08a;border-color:#3ddc84}
+${RVD} .tun-rvchg.ii,${RVD} .tun-rvchg.cc{background:#000;color:#ccc;border-color:#888}
 ${RVD} .answers .answer[data-tun-first]::after{color:#bbb!important}
 /* Review Screen in Dark Theme (screen 8): the reference's html.dark .pop (black, white text, cyan outline), the selected
    row cyan with black text, buttons black with a white border; Score Report = our light primary in the Proceed cyan */
@@ -5914,16 +5916,17 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
       const i = 'e' + n, st = exhibitCard(i); let pic = ''; try{ pic = makeExhibit(im.src); }catch(e){}
       return `<div class="exhibit-in-panel tun-exx tun-eximg" data-tun-exi="${i}"><div class="exhibit"><div class="exhibit-tools">${EX_TOOLS.map(([t, g, l]) => `<div><div class="exhibit-tool-icon" data-tun-tool="${t}">${g}</div><div>${l}</div></div>`).join('')}</div><div class="exhibit-img${st.invert ? ' invert' : ''}${st.con ? ' contrast' : ''}" data-tun-exi="${i}" title="Click to preview image">${pic}</div>${im.caption ? `<div class="tun-rvcap">${esc(im.caption)}</div>` : ''}</div></div>`;
     }).join('')}</div>`);
-    // an answer change that flipped the result (correct → incorrect or incorrect → correct): the legacy firstAnswers / answers
+    // every real answer change (resolveFirstAnswers): right ↔ wrong, wrong → another wrong, and back to the first answer
     const cur = state.current, cc = q.correct, LT = 'ABCDEFGHIJ';
-    const first = Array.isArray(state.firstAnswers) ? state.firstAnswers[cur] : null, fin = Array.isArray(state.answers) ? state.answers[cur] : null;
-    const flip = first != null && fin != null && first !== fin && ((first === cc) !== (fin === cc)) ? (first === cc ? 'ci' : 'ic') : null;
-    ws.querySelectorAll('.answers .answer[data-choice]').forEach(a => { const y = !!flip && Number(a.dataset.choice) === first; if(a.hasAttribute('data-tun-first') !== y) a.toggleAttribute('data-tun-first', y); });
+    let fa = null; try{ fa = resolveFirstAnswers(activeSession, blockPointer)[cur]; }catch(e){}
+    const first = fa ? fa.first : null, fin = fa ? fa.final : null;
+    const flip = fa && fa.changed ? (first === cc ? 'c' : 'i') + (fin === cc ? 'c' : 'i') : null;
+    ws.querySelectorAll('.answers .answer[data-choice]').forEach(a => { const y = !!flip && Number(a.dataset.choice) === fa.mark; if(a.hasAttribute('data-tun-first') !== y) a.toggleAttribute('data-tun-first', y); });
     if(!body || body.getAttribute('data-panel-mode') !== 'explanation') return;
     const sel = ws.querySelector('.answers .answer.selected'), good = !!sel && sel.classList.contains('correctChoice');
     if(!panel.querySelector(':scope > .tun-rvexhead')){
       const yours = sel ? (sel.querySelector('.choice-text')?.textContent || '').trim() : '', t = (ws.querySelector('.time-spent-value')?.textContent || '').trim(), ex = exhibitSrcs(q);
-      const chg = flip ? `<span class="tun-rvchg ${flip}" title="${flip === 'ci' ? 'You changed a correct answer to an incorrect one' : 'You changed an incorrect answer to the correct one'}"><b>Changed:</b> ${LT[first]} <i class="${flip === 'ci' ? 'ok' : 'bad'}"></i> → ${LT[fin]} <i class="${flip === 'ci' ? 'bad' : 'ok'}"></i></span>` : '';
+      const chg = flip ? `<span class="tun-rvchg ${flip}" title="${first === fin ? 'You changed your answer, then went back to your first one' : {ci: 'You changed a correct answer to an incorrect one', ic: 'You changed an incorrect answer to the correct one', ii: 'You changed an incorrect answer to another incorrect one'}[flip]}"><b>Changed:</b> ${fa.path.map(c => `${LT[c]} <i class="${c === cc ? 'ok' : 'bad'}"></i>`).join(' → ')}</span>` : '';
       body.insertAdjacentHTML('beforebegin', `<div class="tun-rvexhead"><span class="tun-rvyours ${sel ? (good ? 'ok' : 'bad') : ''}"><b>Your answer:</b> <i></i><span>${sel ? esc(yours) + (good ? ' (correct)' : '') : 'Omitted'}</span></span>${chg}${t ? `<span><b>Time spent:</b> ${esc(t)}</span>` : ''}${ex.length ? `<span class="tun-rvthumbs" title="Exhibit">${ex.map((s, n) => avThumb(avKind(s, q), n) || `<button type="button" data-tun-open="${esc(s)}" aria-label="Open the exhibit"><img alt="" src="${esc(s)}"></button>`).join('')}</span>` : ''}</div>`);
       if(imgs.length) body.insertAdjacentHTML('afterend', `<div class="tun-rvfoot"><b>Explanation image${imgs.length > 1 ? 's' : ''}:</b><span class="tun-rvthumbs">${imgs.map((im, n) => avThumb(avKind(im.src, q), 'e' + n) || `<button type="button" data-tun-goto="images" aria-label="Show the explanation images"><img alt="" src="${esc(im.src)}"></button>`).join('')}</span><span>${esc(imgs[0].caption || '')}</span></div>`);
     }

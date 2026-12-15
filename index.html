@@ -6,15 +6,15 @@
 <!-- ThunderUSMLE: keep the page hidden until the UI layer has drawn its first view, so the old UI never flashes on open (20 s fallback; thunder-ui caps at 8 s) -->
 <style id="tuCloak">html:not([data-tu-ready]){background:#F6F7FB}html.tu-cloak-dark:not([data-tu-ready]){background:#0E1118}html:not([data-tu-ready]) body{visibility:hidden!important}html:not([data-tu-ready])::after{content:'';position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:16px;background:#A2283A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13.2 2 5 13.4h5.6L9.8 22 19 10.2h-5.7z'/%3E%3C/svg%3E") center/60% no-repeat;animation:tuPulse 1.4s ease-in-out infinite}@keyframes tuPulse{50%{opacity:.55}}</style>
 <script>(function(){var r=document.documentElement;try{var d=localStorage.getItem('ThunderUSMLE.themeMode')==='system'?!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):localStorage.getItem('step-simulator-ipad-menu-theme')==='dark';if(d)r.classList.add('tu-cloak-dark');}catch(e){}setTimeout(function(){if(!r.hasAttribute('data-tu-ready'))r.setAttribute('data-tu-ready','timeout');},20000);})();</script>
-<script src="./score-privacy.js?v=79"></script>
+<script src="./score-privacy.js?v=80"></script>
 <title>ThunderUSMLE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#A2283A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ThunderUSMLE">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=79">
-<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=79">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=80">
+<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=80">
 <!-- iPad launch screens: solid theme colour (matches #tuCloak) so there is no white/blue flash before the first paint -->
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2048x2732.png" media="(prefers-color-scheme: light) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2732x2048.png" media="(prefers-color-scheme: light) and (device-width: 1366px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
@@ -53,10 +53,10 @@
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-1536x2048.png" media="(prefers-color-scheme: dark) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-2048x1536.png" media="(prefers-color-scheme: dark) and (device-width: 1024px) and (device-height: 768px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 <!-- exam-simulator2 cloud auth loads early so the OAuth callback fragment is captured and removed before simulator initialization. -->
-<script src="./js/sync-config.js?v=79"></script>
-<script src="./js/form-updates-core.js?v=79"></script>
-<script src="./js/form-update-store.js?v=79"></script>
-<script src="./js/google-auth.js?v=79"></script>
+<script src="./js/sync-config.js?v=80"></script>
+<script src="./js/form-updates-core.js?v=80"></script>
+<script src="./js/form-update-store.js?v=80"></script>
+<script src="./js/google-auth.js?v=80"></script>
 
 <style>
 :root{
@@ -522,7 +522,7 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
   <div class="modern-menu">
     <aside class="modern-sidebar">
       <div class="brand-block">
-        <div class="brand-mark"><img src="./icons/icon-192.png?v=79" alt="STEP Simulator" /></div>
+        <div class="brand-mark"><img src="./icons/icon-192.png?v=80" alt="STEP Simulator" /></div>
         <div>
           <div class="menu-title">Step Exam Simulator</div>
           <div class="menu-subtitle">by Bladelord</div>
@@ -673,10 +673,10 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
 <div id="overviewRoot" class="hidden"></div>
 <div id="modalRoot" class="hidden"></div>
 
-<script src="jszip.min.js?v=79"></script>
-<script src="./qbank-builtin-tags.js?v=79"></script>
-<script src="./js/qid-migration.js?v=79"></script>
-<script src="./qbanks-core.js?v=79"></script>
+<script src="jszip.min.js?v=80"></script>
+<script src="./qbank-builtin-tags.js?v=80"></script>
+<script src="./js/qid-migration.js?v=80"></script>
+<script src="./qbanks-core.js?v=80"></script>
 <script>
 
 
@@ -730,6 +730,58 @@ function answerWasChanged(first, final, log){
   if(first == null || final == null) return false;
   return first !== final || (Array.isArray(log) && log.some(entry =>
     entry && entry.from != null && entry.to != null && entry.from !== entry.to));
+}
+/* First answers, the one rule every screen uses (2026-12-15). Saves made before 2026-10-23 can hold another block's (or
+   form's) firstAnswers and answerChangeLog, so the recorded first answer is never trusted alone:
+   1. A log entry counts only if it belongs to this block: its own session + block stamp, or (old, unstamped entries) its
+      time falls inside the block. The block starts at the last finished block before it; if those entries contradict the
+      answers, at blockStartedAt.
+   2. The entries of a question must link up (A → B, B → C) and end on the saved answer. Then the first answer is where
+      they start, and the question was changed, also when it went wrong → wrong or came back to the first answer.
+   3. No entry: not changed. The recorded first answer is kept only when it equals the saved answer; otherwise unknown (null).
+   4. mark = the choice shown as "your first answer": the first one clicked that is not the final answer, so A → B → A marks
+      B (user 2026-12-15). first stays the very first click (right/wrong change counts). Unchanged: mark = first.
+   Read-only: nothing is written back to the save. Returns one {first, mark, final, changed, path, log} per question. */
+function resolveFirstAnswers(session, blockIndex){
+  const blocks = (session && session.blocks) || [], bp = blocks[blockIndex]; if(!bp) return [];
+  const ms = t => { const n = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(n) ? n : null; };
+  const num = v => v === null || v === undefined || v === '' || !Number.isInteger(Number(v)) ? null : Number(v);
+  const doneAt = b => ms(b && b.result && b.result.completedAt);
+  const answers = (Array.isArray(bp.answers) ? bp.answers : []).map(num), firsts = Array.isArray(bp.firstAnswers) ? bp.firstAnswers : [];
+  const sid = session.sessionId, end = doneAt(bp) ?? Infinity, slack = 2000;
+  const prevEnd = Math.max(ms(session.startedAt) ?? 0, ...blocks.map(b => b === bp ? 0 : doneAt(b) ?? 0).filter(t => t < end));
+  const own = [], old = [], seen = new Set();
+  (Array.isArray(bp.answerChangeLog) ? bp.answerChangeLog : []).forEach(e => {
+    const from = num(e && e.from), to = num(e && e.to), item = num(e && e.item);
+    if(from === null || to === null || from === to || item === null || item < 1 || item > answers.length) return;
+    const key = [item, from, to, e.at].join('|'); if(e.at && seen.has(key)) return; seen.add(key);
+    const x = {item, from, to, t: ms(e.at), raw: e}, stamped = e.sessionId && num(e.block) !== null;
+    if(stamped && sid && e.sessionId === sid){ if(num(e.block) === blockIndex + 1) own.push(x); return; }
+    if(x.t !== null && x.t <= end + slack) old.push(x);
+  });
+  const chains = from => {
+    const by = new Map();
+    own.concat(old.filter(x => x.t >= from - slack)).sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).forEach(x => by.has(x.item) ? by.get(x.item).push(x) : by.set(x.item, [x]));
+    return by;
+  };
+  const links = (l, i) => l.every((x, k) => k === 0 || l[k - 1].to === x.from) && l[l.length - 1].to === answers[i - 1];
+  let by = chains(prevEnd);
+  if([...by].some(([i, l]) => !links(l, i))) by = chains(Math.max(prevEnd, ms(bp.blockStartedAt) ?? 0));
+  return answers.map((final, i) => {
+    const l = by.get(i + 1), rec = num(firsts[i]);
+    if(final !== null && l && links(l, i + 1)){
+      const path = [l[0].from].concat(l.map(x => x.to));
+      return {first: path[0], mark: path.find(c => c !== final), final, changed: true, path, log: l.map(x => x.raw)};
+    }
+    const first = !l && final !== null && rec === final ? final : null;
+    return {first, mark: first, final, changed: false, path: [], log: []};
+  });
+}
+// the same rule for saved result rows (Score Report): a row whose answer is not the block's saved answer is left as it is
+function withFirstAnswers(session, result, index){
+  const at = session && Array.isArray(session.blocks) ? session.blocks.findIndex(b => b && b.result === result) : -1;
+  const bi = at >= 0 ? at : (Number(result && result.blockIndex) || index + 1) - 1, r = resolveFirstAnswers(session, bi);
+  return ((result && result.answers) || []).map((a, i) => { const f = r[(Number(a.item) || i + 1) - 1]; return f && f.final === (a.chosen ?? null) ? Object.assign({}, a, {firstChosen: f.first, changed: f.changed, changePath: f.path, answerChangeLog: f.log}) : a; });
 }
 function resultsFilePrefix(){ return String(activeSession?.libraryFormName || activeSession?.title || importedBank?.title || 'exam').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'') || 'exam'; }
 
@@ -3150,7 +3202,7 @@ document.addEventListener('click', function(e){
     reportCardActive=true; setBottomBarMode('report');
     const results=getCompletedResults(); const total=results.reduce((s,r)=>s+(r.total||0),0); const correct=results.reduce((s,r)=>s+(r.correct||0),0); const percent=total?Math.round(correct/total*100):0;
     const blocks=results.length?results:((activeSession?.blocks||[]).map((b,i)=>b?.result).filter(Boolean));
-    const allAnswers=blocks.flatMap(r=>r.answers||[]); const changeAudit=answerChangeAuditHtml(allAnswers);
+    const allAnswers=blocks.flatMap((r,i)=>withFirstAnswers(activeSession,r,i)); const changeAudit=answerChangeAuditHtml(allAnswers);
     const tabs=blocks.map((r,i)=>`<button class="report-tab ${i===0?'active':''}" data-report-tab="${i}">Block ${i+1}: ${r.percent??Math.round((r.correct||0)/(r.total||1)*100)}%</button>`).join('');
     const bodies=blocks.map((r,i)=>`<div class="report-block" data-report-body="${i}" style="display:${i===0?'block':'none'}"><table class="report-q-table"><thead><tr><th>Q</th><th>Recognizer / broad topic</th><th>Subject</th><th>Status</th><th>Time Taken</th><th>Action</th></tr></thead><tbody>${(r.answers||[]).map(a=>{ const status=a.chosen===null?'blank':(a.isCorrect?'ok':'bad'); const text=a.chosen===null?'Unanswered':(a.isCorrect?'Correct':'Incorrect'); const subject=canonicalSubject(a.subject||a.topic||''); const statusRank=status==='bad'?0:(status==='blank'?1:2); return `<tr data-sort-order="${Number(a.item)||0}" data-sort-status="${statusRank}" data-sort-time="${Number(a.questionTimeSeconds)||0}" data-sort-subject="${escapeAttr(subject.toLowerCase())}"><td><b>${a.item}</b></td><td>${escapeHtml(recognizerForAnswer(a))}</td><td>${escapeHtml(subject)}</td><td><span class="status-dot ${status}">${text}</span></td><td>${questionTimeText(a.questionTimeSeconds)}</td><td><button class="secondary review-one" data-b="${i}" data-q="${(a.item||1)-1}">Review</button></td></tr>`; }).join('')}</tbody></table></div>`).join('');
     $('#workspace').innerHTML=`<div class="modern-report"><div class="report-hero"><div><h2>Report Card</h2><p>${escapeHtml(activeSession?.title||importedBank?.title||'Exam')} · ${blocks.length} block(s) completed</p></div><div class="report-score-wrap"><div class="report-ring" style="--p:${percent}"><div><b>${percent}%</b><span>${correct}/${total}</span></div></div></div></div>${changeAudit}<div class="report-tabs">${tabs}</div><div class="report-sort-controls" style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:14px 0 8px;padding:12px 14px;background:linear-gradient(135deg,#f7fbfe,#eef6fb);border:1px solid #d7e5ee;border-radius:14px;box-shadow:0 4px 12px rgba(24,54,84,.07)"><label for="reportSort" style="color:#31596f;font-size:11px;font-weight:950;letter-spacing:.08em;text-transform:uppercase">Sort questions by</label><select id="reportSort" style="min-width:170px;border:1px solid #bfd3df;border-radius:9px;background:#fff;color:#173448;padding:8px 30px 8px 10px;font-weight:800;box-shadow:0 1px 2px rgba(24,54,84,.08)"><option value="testOrder">Test order</option><option value="status">Status</option><option value="time">Time taken</option><option value="subject">Subject</option></select><label for="reportSortDirection" style="color:#31596f;font-size:11px;font-weight:950;letter-spacing:.08em;text-transform:uppercase">Direction</label><select id="reportSortDirection" style="min-width:145px;border:1px solid #bfd3df;border-radius:9px;background:#fff;color:#173448;padding:8px 30px 8px 10px;font-weight:800;box-shadow:0 1px 2px rgba(24,54,84,.08)"><option value="asc">Ascending</option><option value="desc">Descending</option></select></div>${bodies}<div class="report-actions"><button id="reportSaveMenu" class="primary">Save & Back to Main Menu</button><button id="reportExport" class="secondary">Export Results JSON</button><button id="reportExportIncorrect" class="secondary">Export Incorrect Qs JSON</button></div></div>`;
@@ -5028,13 +5080,13 @@ document.addEventListener('click', function(e){
             if(!scr||scr.classList.contains('hidden')||!Array.isArray(questions)||!questions.length) return null;
             const cur=Math.max(0,Math.min(questions.length-1,Number(state.current)||0)), q=questions[cur]||{}, m=(q&&q.metadata)||{}, s=activeSession||null;
             const view=ws&&ws.querySelector('.question-stack')?'question':ws&&ws.querySelector('.modern-report,.report-block')?'report':ws&&ws.querySelector('.review-panel')?'review':scr.classList.contains('break-screen-active')?'break':'other';
-            const log=Array.isArray(state.answerChangeLog)?state.answerChangeLog:[];
+            const fa=resolveFirstAnswers(activeSession,blockPointer)[cur]||{first:null,path:[]};
             return {view, review:!!(reviewMode||state.reviewMode||state.blockCompleted), tutor:!!(s&&s.tutorMode), timed:!!timer.enabled, paused:!!timer.paused,
               title:String((s&&(s.libraryFormName||s.title))||(importedBank&&importedBank.title)||''), block:blockPointer, blocks:(activeBlocks||[]).length||1, current:cur, total:questions.length,
               items:questions.map((x,i)=>({answer:state.answers[i]==null?null:state.answers[i], correct:x.correct, flagged:!!state.flagged[i], revealed:!!(state.revealed&&state.revealed[i])})),
               struck:((state.struck&&state.struck[cur])||[]).slice(), seconds:Number(Array.isArray(state.questionTime)&&state.questionTime[cur])||0,
-              first:Array.isArray(state.firstAnswers)&&state.firstAnswers[cur]!=null?state.firstAnswers[cur]:null,
-              changes:log.filter(x=>x&&Number(x.item)===cur+1&&(x.block==null||Number(x.block)===blockPointer+1)).map(x=>({from:x.from, to:x.to})),
+              first:fa.first,
+              changes:fa.path.slice(1).map((to,i)=>({from:fa.path[i], to})),
               objective:String(m.conceptOrSourceObjective||m.educationalObjective||q.educationalObjective||q.objective||''), topic:String(m.broadTopic||q.topic||''), subject:String(m.subjectSystem||q.subject||'')};
           }
         });
@@ -11323,18 +11375,18 @@ try{
 </script>
 
 <!-- exam-simulator2 Google Drive progress backup + library recovery -->
-<script src="./js/sync-merge.js?v=79"></script>
-<script src="./js/sync-storage.js?v=79"></script>
-<script src="./js/progress-sync.js?v=79"></script>
-<script src="./js/library-backup.js?v=79"></script>
-<script src="./js/qid-settings.js?v=79"></script>
-<script src="./js/sync3-core.js?v=79"></script>
-<script src="./js/sync3-bridge.js?v=79"></script>
-<script src="./js/sync3-store.js?v=79"></script>
-<script src="./js/sync3-drive.js?v=79"></script>
-<script src="./js/sync3-sync.js?v=79"></script>
-<script src="./js/sync3-migrate.js?v=79"></script>
-<script src="./js/sync3-boot.js?v=79"></script>
+<script src="./js/sync-merge.js?v=80"></script>
+<script src="./js/sync-storage.js?v=80"></script>
+<script src="./js/progress-sync.js?v=80"></script>
+<script src="./js/library-backup.js?v=80"></script>
+<script src="./js/qid-settings.js?v=80"></script>
+<script src="./js/sync3-core.js?v=80"></script>
+<script src="./js/sync3-bridge.js?v=80"></script>
+<script src="./js/sync3-store.js?v=80"></script>
+<script src="./js/sync3-drive.js?v=80"></script>
+<script src="./js/sync3-sync.js?v=80"></script>
+<script src="./js/sync3-migrate.js?v=80"></script>
+<script src="./js/sync3-boot.js?v=80"></script>
 
 
 <style id="exam-sim-cloud2-ui-polish">
@@ -11813,10 +11865,10 @@ try{
   #menu.theme-dark .v10-breakdown span{color:#b8d2df!important}
   #menu.theme-dark .v9-retbox{background:#4a3b20!important;border-color:#a98a46!important;color:#fff1bd!important}
 </style>
-<script src="./bulk-import.js?v=79"></script>
-<script src="./exam-notes.js?v=79"></script>
-<script src="./app-update.js?v=79"></script>
-<script src="./js/form-updates.js?v=79"></script>
+<script src="./bulk-import.js?v=80"></script>
+<script src="./exam-notes.js?v=80"></script>
+<script src="./app-update.js?v=80"></script>
+<script src="./js/form-updates.js?v=80"></script>
 <script id="a23-phase-b-start-engine">
 /* A23 Phase B: the start dialog can run any chosen set of blocks in one sitting, and can give a fixed break after
    each block instead of one shared break bank. Both are opt-in; "Start All Blocks", "Start Selected Block" and the
@@ -12243,15 +12295,15 @@ html body #examScreen.exam-dark .qbank-body[data-panel-mode] .exp-section.exp-co
   };
 })();
 </script>
-<script src="./item-code.js?v=79"></script>
-<script src="./nav-delay.js?v=79"></script>
-<script src="./thunder-ui.js?v=79"></script>
-<script src="./rapid-review.js?v=79"></script>
-<script src="./shadow-logger.js?v=79"></script>
-<script src="./analysis.js?v=79"></script>
-<script src="./qbanks.js?v=79"></script>
-<script src="./choice-epc.js?v=79"></script>
-<script src="./library-simple.js?v=79"></script>
-<script src="./revision-book.js?v=79"></script>
+<script src="./item-code.js?v=80"></script>
+<script src="./nav-delay.js?v=80"></script>
+<script src="./thunder-ui.js?v=80"></script>
+<script src="./rapid-review.js?v=80"></script>
+<script src="./shadow-logger.js?v=80"></script>
+<script src="./analysis.js?v=80"></script>
+<script src="./qbanks.js?v=80"></script>
+<script src="./choice-epc.js?v=80"></script>
+<script src="./library-simple.js?v=80"></script>
+<script src="./revision-book.js?v=80"></script>
 </body>
 </html>
