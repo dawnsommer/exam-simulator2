@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 80;
+  const TU_RELEASE = 81;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -4840,6 +4840,8 @@ ${L} #labPanel .lab-muted{display:none!important}
 ${L} #labPanel .lab-tabs{all:unset!important;box-sizing:border-box!important;list-style:none!important;margin:16px 0 0!important;padding:0 0 0 9px!important;display:flex!important;gap:4px!important;flex-wrap:wrap!important;background:#fff!important}
 ${L} #labPanel .lab-tab{all:unset!important;box-sizing:border-box!important;font-size:11.2px!important;line-height:15.68px!important;padding:2px 5px!important;border:1px solid #bbc!important;border-bottom:0!important;border-radius:5px 5px 0 0!important;cursor:pointer!important;background:#fff!important;color:#000!important}
 ${L} #labPanel .lab-tab.active{background:#d7dced!important;font-weight:700!important}
+${L} #labPanel .lab-tab[data-tun-hit]{position:relative!important}
+${L} #labPanel .lab-tab[data-tun-hit]::after{content:""!important;position:absolute!important;left:5px!important;right:5px!important;bottom:0!important;height:4px!important;background:#ff0!important;pointer-events:none!important}
 ${L} #labPanel .lab-table-wrap{all:unset!important;box-sizing:border-box!important;display:block!important;flex:1!important;min-height:0!important;overflow:auto!important;background:#d7dced!important;color:#000!important;-webkit-overflow-scrolling:touch}
 ${L} #labPanel .lab-table{all:unset!important;display:table!important;width:calc(100% - 14px)!important;border-collapse:collapse!important;font-size:11.2px!important;line-height:15.68px!important}
 ${L} #labPanel .lab-table :is(thead,tbody){all:unset!important;display:table-row-group!important}
@@ -4855,7 +4857,6 @@ ${L} #labPanel .lab-table mark{background:#ff0!important;color:#000!important}
 ${L} #labPanel .lab-table thead{display:none!important}
 ${L} #labPanel .lab-table tr.s td{font-weight:700!important;padding-top:8px!important}
 ${L} #labPanel .lab-table tr.i td:first-child{padding-left:20px!important}
-${L} #labPanel .lab-table tr.hide{display:none!important}
 ${L} #labPanel .lab-table .si{display:none!important}
 ${L} #labPanel .lab-table-wrap.tun-si .si{display:table-cell!important}
 /* the question pane makes room for the panel (the reference's .labOpen: stem and choices at 80 %) */
@@ -5129,23 +5130,41 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
-  // Lab Values in NBME: the reference's own data (with SI ranges) and search. A search runs over every tab and hides
-  // the rows that do not match; "SI Reference Intervals" shows the SI column (the legacy shows an alert). The legacy
-  // panel, #labSearch, tabs and #labRows stay; only the rows are drawn from REF_LABS.
+  // Lab Values in NBME: the reference's own data (with SI ranges) and search. Typing only highlights: the open tab keeps
+  // every row, and each tab that holds a match gets a yellow strip. "SI Reference Intervals" shows the SI column (the
+  // legacy shows an alert). The legacy panel, #labSearch, tabs and #labRows stay; only the rows are drawn from REF_LABS.
   const REF_LABS = {"Serum":{"label":"Serum","rows":[["h","Serum","Reference Range","SI Reference"],["r","Alanine aminotransferase (ALT)","10–40 U/L","10–40 U/L"],["r","Aspartate aminotransferase (AST)","12–38 U/L","12–38 U/L"],["r","Alkaline phosphatase","25–100 U/L","25–100 U/L"],["r","Amylase","25–125 U/L","25–125 U/L"],["r","Bilirubin, Total // Direct","0.1–1.0 mg/dL // 0.0–0.3 mg/dL","2–17 µmol/L // 0–5 µmol/L"],["r","Calcium","8.4–10.2 mg/dL","2.1–2.6 mmol/L"],["s","Cholesterol","",""],["i","Total","Normal: &lt;200 mg/dL // High:&gt;240 mg/dL","&lt;5.2 mmol/L // &gt;6.2 mmol/L"],["i","HDL","40–60 mg/dL","1.0–1.6 mmol/L"],["i","LDL","&lt;160 mg/dL","&lt;4.2 mmol/L"],["r","Triglycerides","Normal: &lt;150 mg/dL // Borderline: 151–199 mg/dL","&lt;1.70 mmol/L // 1.71–2.25 mmol/L"],["r","Cortisol","0800 h: 5–23 µg/dL // 1600 h: 3–15 µg/dL","138–635 nmol/L // 82–413 nmol/L"],["r","","2000 h: &lt;50% of 0800 h","Fraction of 0800 h: &lt;0.50"],["r","Creatine kinase","Male: 25–90 U/L","25–90 U/L"],["r","","Female: 10–70 U/L","10–70 U/L"],["r","Creatinine","0.6–1.2 mg/dL","53–106 µmol/L"],["r","Urea nitrogen","7–18 mg/dL","2.5–6.4 mmol/L"],["r","Creatinine clearance","Male: 97–137 mL/min","97–137 mL/min"],["r","","Female: 88–128 mL/min","88–128 mL/min"],["s","Electrolytes, serum","",""],["i","Sodium (Na<sup>+</sup>)","136–146 mEq/L","136–146 mmol/L"],["i","Potassium (K<sup>+</sup>)","3.5–5.0 mEq/L","3.5–5.0 mmol/L"],["i","Chloride (Cl<sup>–</sup>)","95–105 mEq/L","95–105 mmol/L"],["i","Bicarbonate (HCO<sub>3</sub><sup>–</sup>)","22–28 mEq/L","22–28 mmol/L"],["i","Magnesium (Mg<sup>2+</sup>)","1.5–2.0 mg/dL","0.75–1.0 mmol/L"],["r","Ferritin","Male: 20–250 ng/mL","20–250 µg/L"],["r","","Female: 10–120 ng/mL","10–120 µg/L"],["r","Follicle-stimulating hormone","Male: 4–25 mIU/mL","4–25 U/L"],["r","","Female: premenopause 4–30 mIU/mL","4–30 U/L"],["r","","midcycle peak 10–90 mIU/mL","10–90 U/L"],["r","","postmenopause 40–250 mIU/mL","40–250 U/L"],["r","Glucose","Fasting: 70–100 mg/dL","3.8–5.6 mmol/L"],["r","","Random, non-fasting: &lt;140 mg/dL","&lt;7.77 mmol/L"],["r","Growth hormone - arginine stimulation","Fasting: &lt;5 ng/mL","&lt;5 µg/L"],["r","","Provocative stimuli: &gt;7 ng/mL","&gt;7 µg/L"],["r","Iron","Male: 65–175 µg/dL","11.6–31.3 µmol/L"],["r","","Female: 50–170 µg/dL","9.0–30.4 µmol/L"],["r","Total iron-binding capacity","250–400 µg/dL","44.8–71.6 µmol/L"],["r","Transferrin","200–360 mg/dL","2.0–3.6 g/L"],["r","Lactate dehydrogenase","45–200 U/L","45–200 U/L"],["r","Lipase","13–60 U/L","13–60 U/L"],["r","Luteinizing hormone","Male: 6–23 mIU/mL","6–23 U/L"],["r","","Female: follicular phase 5–30 mIU/mL","5–30 IU/L"],["r","","midcycle 75–150 mIU/mL","75–150 IU/L"],["r","","postmenopause 30–200 mIU/mL","30–200 IU/L"],["r","Osmolality","275–295 mOsmol/kg H<sub>2</sub>O","275–295 mOsmol/kg H<sub>2</sub>O"],["r","Intact parathyroid hormone (PTH)","10–60 pg/mL","10–60 ng/L"],["r","Phosphorus (inorganic)","3.0–4.5 mg/dL","1.0–1.5 mmol/L"],["r","Prolactin (hPRL)","Male: &lt;17 ng/mL","&lt;17 µg/L"],["r","","Female: &lt;25 ng/mL","&lt;25 µg/L"],["s","Proteins","",""],["i","Total","6.0–7.8 g/dL","60–78 g/L"],["i","Albumin","3.5–5.5 g/dL","35–55 g/L"],["i","Globulin","2.3–3.5 g/dL","23–35 g/L"],["r","Troponin I","≤0.04 ng/mL","≤0.04 µg/L"],["r","TSH","0.4–4.0 µU/mL","0.4–4.0 mIU/L"],["r","Thyroidal iodine (<sup>123</sup>I) uptake","8%–30% of administered dose/24 h","0.08–0.30/24 h"],["r","Thyroxine (T<sub>4</sub>)","5–12 µg/dL","64–155 nmol/L"],["r","Free T<sub>4</sub>","0.9–1.7 ng/dL","12.0–21.9 pmol/L"],["r","Triiodothyronine (T<sub>3</sub>) (RIA)","100–200 ng/dL","1.5–3.1 nmol/L"],["r","Triiodothyronine (T<sub>3</sub>) resin uptake","25%–35%","0.25–0.35"],["r","Uric acid","3.0–8.2 mg/dL","0.18–0.48 mmol/L"],["s","Immunoglobulins","",""],["r","IgA","76–390 mg/dL","0.76–3.90 g/L"],["r","IgE","0–380 IU/mL","0–380 kIU/L"],["r","IgG","650–1500 mg/dL","6.5–15.0 g/L"],["r","IgM","50–300 mg/dL","0.5–3.0 g/L"],["s","Gases, arterial blood (room air)","",""],["r","pH","7.35–7.45","[H+] 36–44 nmol/L"],["r","Pco<sup>2</sup>","33–45 mm Hg","4.4–5.9 kPa"],["r","Po<sup>2</sup>","75–105 mm Hg","10.0–14.0 kPa"]]},"Cerebrospinal":{"label":"Cerebrospinal","rows":[["h","Cerebrospinal Fluid","Reference Range","SI Reference"],["r","Cell count","0–5/mm<sup>3</sup>","0–5 x 10<sup>6</sup>/L"],["r","Chloride","118–132 mEq/L","118–132 mmol/L"],["r","Gamma globulin","3%–12% total proteins","0.03–0.12"],["r","Glucose","40–70 mg/dL","2.2–3.9 mmol/L"],["r","Pressure","70–180 mm H<sub>2</sub>O","70–180 mm H<sub>2</sub>O"],["r","Proteins, total","&lt;40 mg/dL","&lt;0.40 g/L"]]},"Blood":{"label":"Blood","rows":[["h","Hematologic","Reference Range","SI Reference"],["r","Erythrocyte count (RBC)","Male: 4.3–5.9 million/mm<sup>3</sup>","4.3–5.9 x 10<sup>12</sup>/L"],["r","","Female: 3.5–5.5 million/mm<sup>3</sup>","3.5–5.5 x 10<sup>12</sup>/L"],["r","Erythrocyte sedimentation rate (Westergren)","Male: 0–15 mm/h","0–15 mm/h"],["r","","Female: 0–20 mm/h","0–20 mm/h"],["r","Hematocrit","Male: 41%–53%","0.41–0.53"],["r","","Female: 36%–46%","0.36–0.46"],["r","Hemoglobin, blood","Male: 13.5–17.5 g/dL","135–175 g/L"],["r","","Female: 12.0–16.0 g/dL","120–160 g/L"],["r","Hemoglobin A1c","≤6%","≤42 mmol/mol"],["r","Leukocyte count (WBC)","4500–11,000/mm<sup>3</sup>","4.5–11.0 x 10<sup>9</sup>/L"],["r","Neutrophils, segmented","54%–62%","0.54–0.62"],["r","Neutrophils, bands","3%–5%","0.03–0.05"],["r","Eosinophils","1%–3%","0.01–0.03"],["r","Basophils","0%–0.75%","0.00–0.0075"],["r","Lymphocytes","25%–33%","0.25–0.33"],["r","Monocytes","3%–7%","0.03–0.07"],["r","CD4+ T-lymphocyte count","≥500/mm<sup>3</sup>","≥0.5 x 10<sup>9</sup>/L"],["r","Platelet count","150,000–400,000/mm<sup>3</sup>","150–400 x 10<sup>9</sup>/L"],["r","Reticulocyte count","0.5%–1.5%","0.005–0.015"],["r","D-Dimer","≤250 ng/mL","≤1.4 nmol/L"],["r","Partial thromboplastin time (aPTT) (activated)","25–40 seconds","25–40 seconds"],["r","Prothrombin time (PT)","11–15 seconds","11–15 seconds"],["r","Mean corpuscular hemoglobin (MCH)","25–35 pg/cell","0.39–0.54 fmol/cell"],["r","Mean corpuscular hemoglobin concentration (MCHC)","31%–36% Hb/cell","4.8–5.6 mmol Hb/L"],["r","Mean corpuscular volume (MCV)","80–100 µm<sup>3</sup>","80–100 fL"],["s","Volume","",""],["r","Plasma","Male: 25–43 mL/kg","0.025–0.043 L/kg"],["r","","Female: 28–45 mL/kg","0.028–0.045 L/kg"],["r","Red cell","Male: 20–36 mL/kg","0.020–0.036 L/kg"],["r","","Female: 19–31 mL/kg","0.019–0.031 L/kg"]]},"Urine":{"label":"Urine and BMI","rows":[["h","Urine","Reference Range","SI Reference"],["r","Calcium","100–300 mg/24 h","2.5–7.5 mmol/24 h"],["r","Osmolality","50–1200 mOsmol/kg H<sub>2</sub>O","50–1200 mOsmol/kg H<sub>2</sub>O"],["r","Oxalate","8–40 µg/mL","90–445 µmol/L"],["r","Proteins, total","&lt;150 mg/24 h","&lt;0.15 g/24 h"],["r","17-Hydroxycorticosteroids","Male: 3.0–10.0 mg/24 h","8.2–27.6 µmol/24 h"],["r","","Female: 2.0–8.0 mg/24 h","5.5–22.0 µmol/24 h"],["r","17-Ketosteroids, total","Male: 8–20 mg/24 h","28–70 µmol/24 h"],["r","","Female: 6–15 mg/24 h","21–52 µmol/24 h"],["r","Body Mass Index (BMI)","Adult: 19–25 kg/m<sup>2</sup>",""]]}};
   const nbLab = {si:false};
+  const nbLabHtml = k => REF_LABS[k].rows.map(([type, a, b, c]) => type === 'h'
+    ? `<tr class="tun-h"><th>${a}</th><th>${b}</th><th class="si">${c}</th></tr>`
+    : `<tr class="${type}"><td>${a}</td><td>${b}</td><td class="si">${c}</td></tr>`).join('');
+  // marks q inside the shown cells' text nodes, so tags and entities are never touched; true when anything matched
+  function nbLabMark(root, q){
+    let hit = false;
+    root.querySelectorAll(nbLab.si ? 'td' : 'td:not(.si)').forEach(td => {
+      const walk = document.createTreeWalker(td, 4), nodes = [];
+      while(walk.nextNode()) nodes.push(walk.currentNode);
+      nodes.forEach(n => {
+        for(let i; (i = n.data.toLowerCase().indexOf(q)) >= 0; hit = true){
+          const m = n.splitText(i), mark = document.createElement('mark'); n = m.splitText(q.length);
+          m.replaceWith(mark); mark.append(m);
+        }
+      });
+    });
+    return hit;
+  }
   function nbLabRows(){
     const body = byId('labRows'); if(!body) return false;
     const q = String(typeof labQuery === 'string' ? labQuery : '').trim().toLowerCase();
+    const keyOf = t => Object.keys(REF_LABS).find(k => k === t || REF_LABS[k].label === t);
     let tab = 'Serum'; try{ tab = activeLabTab; }catch(e){}
-    const key = Object.keys(REF_LABS).find(k => k === tab || REF_LABS[k].label === tab) || 'Serum';
-    const reg = q ? new RegExp('(?![^<]*>)(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi') : null;
-    const hl = t => reg ? t.replace(reg, '<mark>$1</mark>') : t;
-    body.innerHTML = (q ? Object.keys(REF_LABS) : [key]).map(k => REF_LABS[k].rows.map(([type, a, b, c]) => {
-      if(type === 'h') return `<tr class="tun-h"><th>${a}</th><th>${b}</th><th class="si">${c}</th></tr>`;
-      const hide = q && type !== 's' && !(a + ' ' + b + ' ' + c).replace(/<[^>]+>/g, '').toLowerCase().includes(q) ? ' hide' : '';
-      return `<tr class="${type}${hide}"><td>${hl(a)}</td><td>${hl(b)}</td><td class="si">${hl(c)}</td></tr>`;
-    }).join('')).join('');
+    body.innerHTML = nbLabHtml(keyOf(tab) || 'Serum');
+    if(q) nbLabMark(body, q);
+    byId('labPanel')?.querySelectorAll('.lab-tab').forEach(btn => {
+      const k = keyOf(btn.dataset.tab), t = document.createElement('tbody');
+      if(q && k) t.innerHTML = nbLabHtml(k);
+      btn.toggleAttribute('data-tun-hit', !!q && nbLabMark(t, q));
+    });
     const si = byId('siToggle'); if(si && si.checked !== nbLab.si) si.checked = nbLab.si;
     body.closest('.lab-table-wrap')?.classList.toggle('tun-si', nbLab.si);
     return true;

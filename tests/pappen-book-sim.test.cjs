@@ -65,6 +65,49 @@ test('snap from a session in memory: every question, wrong/flagged counts, blob 
   assert.ok(snap.toc && snap.summary && snap.prettyTitle);
 });
 
+// "Keep": right and known, logged only so it prints in the book
+function keptBook(entries) {
+  const P = require(find('../_draft_pappen_book/pbook-prep.js', '../../_draft_pappen_book/pbook-prep.js'));
+  const ctx = { window: {}, performance, setTimeout };
+  require('node:vm').runInNewContext(fs.readFileSync(find('../_draft_pappen_book/pbook-engine.js', '../../_draft_pappen_book/pbook-engine.js'), 'utf8'), ctx);
+  const qs = [1, 2, 3, 4, 5].map((n) => ({ qid: 'q' + n, stem: 'stem ' + n, choices: ['a', 'b'], correct: 0, subject: 'Cardiology' }));
+  const session = { attemptId: 'a1', blocks: [{ questionQids: qs.map((q) => q.qid), answers: [1, 0, 0, 0, 1], flagged: [] }] };
+  const log = { buckets: { 'N-99::a1': { formId: 'N-99', entries } } };
+  const snap = P.snap({ slot: 'N-99', form: { blocks: [{ questions: qs }] }, session, rr: null, shadowLog: log, attemptId: 'a1', now: '2026-11-21T00:00:00Z' });
+  return { snap, E: ctx.window.PBook };
+}
+const entry = (n, x) => Object.assign({ qid: 'q' + n, updatedAt: '2026-01-01', errorCode: '', pattern: '', note: '', speedFlags: [] }, x);
+const ns = (items) => Array.from(items, (it) => it.n).sort();
+
+test('kept: item.keep, toc mark and count in prep; never a ThunderShadow entry', () => {
+  const { snap } = keptBook({ a: entry(2, { keep: true, keepNote: ' one\ntwo ' }), b: entry(3, { keep: true }), c: entry(4, { errorCode: '6' }), d: entry(5, { keep: true }) });
+  const by = (n) => snap.items.find((it) => it.n === n);
+  assert.deepEqual(by(2).keep, { note: 'one<br>two' }); assert.deepEqual(by(3).keep, { note: '' });
+  assert.equal(by(2).sh, null); assert.equal(by(4).keep, null); assert.equal(by(1).keep, null);
+  assert.equal(snap.summary.book.kept, 2);                                    // Q5 is wrong: just a wrong question
+  assert.deepEqual(Object.fromEntries(snap.toc.rows.map((r) => [r[0], r[4]])), { 1: 'w', 2: 'k', 3: 'k', 4: 'u', 5: 'w' });
+  assert.equal(snap.summary.shadow.linked, 1);
+});
+
+test('kept: joins only Wrong + unstable; counts, contents and cover count follow the chosen set', () => {
+  const { snap, E } = keptBook({ a: entry(2, { keep: true }), c: entry(4, { errorCode: '6' }) });
+  const c = E.counts(snap);
+  assert.deepEqual([c.wrong, c.wu, c.all, c.kept, c.shadow], [2, 4, 5, 1, true]);
+  assert.deepEqual(ns(E.select(snap, { set: 'wu' })), [1, 2, 4, 5]);
+  assert.deepEqual(ns(E.select(snap, { set: 'wrong' })), [1, 5]);
+  assert.equal(E.select(snap, { set: 'all' }).length, 5);
+  const book = E.bookData(snap, { set: 'wu', view: 'rr', hl: true }, E.select(snap, { set: 'wu' }));
+  assert.equal(book.summary.book.kept, 1); assert.equal(book.toc.rows.find((r) => r[0] === 2)[4], 'k');
+  assert.equal(E.bookData(snap, { set: 'wrong', view: 'rr', hl: true }, E.select(snap, { set: 'wrong' })).summary.book.kept, 0);
+});
+
+test('kept only (no codes): the no-log set is Wrong + flagged + kept, no ThunderShadow section', () => {
+  const { snap, E } = keptBook({ a: entry(2, { keep: true, keepNote: 'n' }) });
+  assert.equal(snap.summary.shadow, null);
+  const c = E.counts(snap);
+  assert.deepEqual([c.wu, c.kept, c.shadow], [3, 1, false]);
+});
+
 test('shipping: bundle copies are byte-identical, loaded once after library-simple.js in both apps, iPad shell lists it', () => {
   const a = fs.readFileSync(path.join(root, 'revision-book.js'), 'utf8'), b = fs.readFileSync(path.join(ipadDir, 'revision-book.js'), 'utf8');
   assert.equal(a, b);

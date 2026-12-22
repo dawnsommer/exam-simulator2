@@ -4,6 +4,8 @@
    One tap on an error code logs the question; the reasoning pattern chips then take its place in the same bar (second tap, or Skip),
    then the optional speed flags (any number, then None/Done). The three picks end up as small pills; tap one to change it.
    The study note opens a small editor above the bar only while you write (Enter, Done or a tap outside closes it).
+   "Keep" (correct answers only, key K): for a question you got right and know but want printed in the revision book. It is saved as
+   {keep:true, keepNote} with every log field empty, so it is not logged, counted, exported or turned into a card.
    Exam Settings menu: "ThunderShadow" switch (ShadowLogger.settingHtml(), key ThunderShadowLog.off).
    The form, date and simulator item (block.item) are filled in from the attempt.
    Export: the 13 columns of ThunderShadow's own "Form log TSV" (js/browser-api.js formToTsv), so one importer reads both.
@@ -53,6 +55,7 @@
     list: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>',
     x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     go: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>',
+    keep: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M11.5 3v8l2.5-2 2.5 2V3"/><path d="M8.5 15h7M8.5 18h4"/></svg>',
     clock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     bin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>'
   };
@@ -72,6 +75,10 @@
   const sortKeys = v => Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = sortKeys(v[k]); return o; }, {}) : v;
   const canon = v => JSON.stringify(sortKeys(v));
   const isLogged = e => !!(e && (e.errorCode || e.pattern || (e.note || '').trim() || (e.speedFlags || []).length));
+  const isKept = e => !!(e && !e.deleted && e.keep === true && !isLogged(e)); // kept for the book only; a real log entry always wins
+  const noteOf = e => (isKept(e) ? e.keepNote : e.note) || '';
+  // a kept question that gets log content (or is un-kept): its note goes back to the normal field, the two keep keys disappear
+  const unkeep = e => { e.note = e.note || e.keepNote || ''; delete e.keep; delete e.keepNote; };
   const mergeEntry = (a, b) => { if(!a) return b; if(!b) return a; const x = a.updatedAt || '', y = b.updatedAt || ''; return x !== y ? (x > y ? a : b) : (canon(a) >= canon(b) ? a : b); };
   const stampOf = b => Object.values(b.entries || {}).reduce((m, e) => (e && e.updatedAt && e.updatedAt > m ? e.updatedAt : m), '');
   function mergeBucket(a, b){
@@ -224,7 +231,7 @@
 
   /* ---------- styles ---------- */
   const css = `
-#tslDock{--bg:#fff;--line:#dfe4ec;--fg:#131a26;--sub:#667085;--chip:#f0f2f7;--hover:#e3e7f0;--sel:#1d4f91;--selfg:#fff;--ok:#1a7f4b;--field:#f5f6fa;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.12);--h:36px;
+#tslDock{--bg:#fff;--line:#dfe4ec;--fg:#131a26;--sub:#667085;--chip:#f0f2f7;--hover:#e3e7f0;--sel:#1d4f91;--selfg:#fff;--ok:#1a7f4b;--field:#f5f6fa;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.12);--h:36px;--keep:color-mix(in srgb,#0d9488 68%,var(--fg));
   position:fixed;right:0;z-index:6;box-sizing:border-box;margin:0;padding:6px 10px 8px;background:transparent;color:var(--fg);font:13px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%;text-align:left;pointer-events:none}
 #tslDock > *{pointer-events:auto}
 #tslDock[hidden],#tslDock [hidden]{display:none!important}
@@ -342,6 +349,23 @@
 #tslDock[data-size="narrow"][data-stage="done"][data-spd="1"] .tsl-flow{gap:4px}
 #tslDock[data-size="narrow"][data-stage="done"][data-spd="1"] .tsl-sum.tsl-err{padding:0 8px 0 5px;gap:5px}
 #tslDock[data-size="narrow"][data-stage="done"][data-spd="1"] .tsl-sum.tsl-pat{padding:0 8px 0 9px;gap:5px}
+/* Keep (for the book): its own calm colour, set apart from the error codes; the ghost pills reopen an empty reasoning / speed step */
+#tslDock .tsl-chip.tsl-keep{position:relative;margin-left:11px;gap:6px;padding:0 14px 0 11px;background:color-mix(in srgb,var(--keep) 11%,var(--bg))}
+#tslDock .tsl-chip.tsl-keep::before{content:"";position:absolute;left:-9px;top:20%;bottom:20%;width:1px;background:var(--line)}
+#tslDock .tsl-chip.tsl-keep:hover{background:color-mix(in srgb,var(--keep) 19%,var(--bg))}
+#tslDock .tsl-keep > svg,#tslDock .tsl-sum.tsl-kept > svg{flex:none;color:var(--keep)}
+#tslDock .tsl-chip.tsl-keep[aria-pressed="true"],#tslDock .tsl-chip.tsl-sum.tsl-kept{background:color-mix(in srgb,var(--keep) 22%,var(--bg));color:var(--fg);box-shadow:inset 0 0 0 2px var(--keep)}
+#tslDock[data-size="narrow"] .tsl-chip.tsl-sum.tsl-kept{flex:none;gap:6px;padding:0 12px 0 10px}
+#tslDock[data-size="narrow"]:not([data-stage="done"]) .tsl-group .tsl-chip.tsl-keep{margin-left:0}
+#tslDock[data-size="narrow"] .tsl-chip.tsl-keep::before{display:none}
+/* phones, code step: Keep sits in the free first row beside the bolt instead of adding a third row (unless a pill already sits there) */
+#tslDock[data-size="narrow"] .tsl-bar{position:relative}
+#tslDock[data-size="narrow"][data-stage="code"] .tsl-flow:has(> #tslSumPat[hidden]) .tsl-group .tsl-chip.tsl-keep{position:absolute;left:38px;top:calc(5px + (var(--h) - 36px) / 2)}
+#tslDock .tsl-chip.tsl-sum.tsl-add{flex:none;gap:5px;padding:0 12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub)}
+#tslDock .tsl-chip.tsl-sum.tsl-add:hover{background:var(--chip)}
+#tslDock[data-size="narrow"] .tsl-chip.tsl-sum.tsl-add{padding:0 9px}
+#tslDock[data-size="narrow"] .tsl-add .l-full{display:none}
+#tslDock[data-size="narrow"] .tsl-add .l-short{display:inline}
 /* phones: the note editor never takes more than ~40% of the visible screen; it scrolls inside */
 #tslDock[data-size="narrow"] .tsl-tray{max-height:max(120px,calc(var(--tsl-vvh,100vh) * .4))}#tslDock[data-size="narrow"] textarea{max-height:min(140px,max(120px,calc(var(--tsl-vvh,100vh) * .4)))}
 /* phones: the chips of the current step wrap onto their own rows under the bar's first row, so none is off-screen */
@@ -377,6 +401,12 @@
 #tslSheet .tsl-cards .s{color:#56646f;font-size:12px}
 #tslSheet .tsl-cards .a{display:flex;align-items:flex-start}
 #tslSheet .tsl-cards .t{grid-column:1/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:#2b3640}
+#tslSheet h4{display:flex;align-items:center;gap:7px;margin:16px 0 2px;padding:0 0 6px;border-bottom:1px solid #e3e8ee;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#56646f}
+#tslSheet .tsl-keptlist{list-style:none;margin:0;padding:0 0 6px}
+#tslSheet .tsl-keptlist li{display:flex;align-items:flex-start;gap:12px;padding:6px 0;border-bottom:1px solid #eef1f5}
+#tslSheet .tsl-keptlist .n{min-width:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:32px}
+#tslSheet .tsl-keptlist .t{flex:1;min-width:0;padding-top:7px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#tslSheet .tsl-keptlist .a{flex:none;white-space:nowrap}
 #tslSheet .tsl-undo{display:inline;padding:0 2px;color:#004976;font-weight:700;text-decoration:underline}
 #tslSheet .tsl-btn.danger{color:#b42318;border-color:#e3a8a2}
 #tslSheet .tsl-btn.danger.pri{background:#b42318;border-color:#b42318;color:#fff}
@@ -393,7 +423,8 @@
 #tslSheet.tsl-dark .tsl-card{background:#161A23;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 #tslSheet.tsl-dark header,#tslSheet.tsl-dark th,#tslSheet.tsl-dark footer{border-color:#3A4256}
 #tslSheet.tsl-dark th{background:#161A23;color:#B4BACB}
-#tslSheet.tsl-dark td,#tslSheet.tsl-dark .tsl-cards li{border-color:#272E3D}
+#tslSheet.tsl-dark h4{color:#B4BACB;border-color:#3A4256}
+#tslSheet.tsl-dark td,#tslSheet.tsl-dark .tsl-cards li,#tslSheet.tsl-dark .tsl-keptlist li{border-color:#272E3D}
 #tslSheet.tsl-dark header p,#tslSheet.tsl-dark .tsl-close,#tslSheet.tsl-dark .tsl-ib,#tslSheet.tsl-dark .tsl-cards .s,#tslSheet.tsl-dark .tsl-empty,#tslSheet.tsl-dark footer .tsl-msg{color:#B4BACB}
 #tslSheet.tsl-dark .tsl-close:hover,#tslSheet.tsl-dark .tsl-ib:hover,#tslSheet.tsl-dark .tsl-btn:hover{background:#2B3242}
 #tslSheet.tsl-dark .tsl-ib:hover{color:#E4E7F0}
@@ -414,6 +445,8 @@
      One row that walks through the log: error code chips, then (as soon as a code is picked) the reasoning pattern chips
      in the same place (optional, with a Skip chip), then the speed flags (optional, multi-select, None/Done), then small pills
      showing what was picked (the speed pill only when a flag is set). Nothing has to be opened for code, pattern or speed.
+     A step left empty shows in the done row as a ghost "+ Reasoning" / "+ Speed" pill, so it can always be reached again.
+     "Keep" (correct answers) skips all steps: one pill.
      "Passed" steps are remembered in memory only (passed set), never saved: a question that is loaded with a code and a pattern
      or speed flag counts as passed for both, so reopening a logged question shows the pills. Only the study note lives in the tray above the strip. */
   const title = s => s.charAt(0) + s.slice(1).toLowerCase();
@@ -430,13 +463,13 @@
   </div>
 </div>
 <div class="tsl-bar">
-  <div class="tsl-id" title="ThunderShadow log · simulator item. Keys: 1–7 error code, Shift+1–7 reasoning, Alt+1–6 speed, N note.">${I.bolt}<span id="tslItem"></span><span class="tsl-tick" id="tslTick" role="img" hidden title="Logged" aria-label="Logged">${I.tick}</span></div>
+  <div class="tsl-id" title="ThunderShadow log · simulator item. Keys: 1–7 error code, Shift+1–7 reasoning, Alt+1–6 speed, N note, K keep for the book (correct answers).">${I.bolt}<span id="tslItem"></span><span class="tsl-tick" id="tslTick" role="img" hidden title="Logged" aria-label="Logged">${I.tick}</span></div>
   <div class="tsl-flow" id="tslFlow">
     <button type="button" class="tsl-chip tsl-sum tsl-err" id="tslSumCode" data-act="editcode" hidden></button>
     <button type="button" class="tsl-chip tsl-sum tsl-pat" id="tslSumPat" data-act="editpat" hidden></button>
     <button type="button" class="tsl-chip tsl-sum tsl-spdsum" id="tslSumSpd" data-act="editspd" hidden></button>
     <span class="tsl-lbl" id="tslLbl"></span>
-    <div class="tsl-group" id="tslCodes" role="radiogroup" aria-label="Error code">${ERR.map(errChip).join('')}<button type="button" class="tsl-chip tsl-ghost" data-act="allcodes" id="tslAll"></button></div>
+    <div class="tsl-group" id="tslCodes" role="radiogroup" aria-label="Error code">${ERR.map(errChip).join('')}<button type="button" class="tsl-chip tsl-ghost" data-act="allcodes" id="tslAll"></button><button type="button" class="tsl-chip tsl-keep" data-act="keep" id="tslKeep" aria-pressed="false" hidden title="Keep for the book (K): you got it right and know it. Prints in the revision book only; not logged, not counted, no Anki card." aria-label="Keep for the book">${I.keep}<span>Keep</span></button></div>
     <div class="tsl-group" id="tslPats" role="radiogroup" aria-label="Reasoning pattern (optional)" title="Optional. Skip it with the Skip chip, Next or Cmd/Ctrl+Enter." hidden>${PAT.map(patChip).join('')}<button type="button" class="tsl-chip tsl-ghost" data-act="skippat" title="Skip the reasoning pattern">Skip</button></div>
     <div class="tsl-group" id="tslSpds" role="group" aria-label="Speed flags (optional)" hidden>${SPD.map(s => `<button type="button" class="tsl-chip tsl-spd tsl-bspd" aria-pressed="false" data-spd="${s[0]}" title="${esc(s[1] + ' ' + s[2])}">${esc(s[3])}</button>`).join('')}<button type="button" class="tsl-chip tsl-next" data-act="spddone" id="tslSpdDone">None</button></div>
   </div>
@@ -446,6 +479,7 @@
 </div>`;
 
   let cur = null, lastC = null, curKey = '', showAll = false, view = '', raf = 0, sheet = null, noteTimer = 0;
+  let stash = null; // what Keep replaced on the question on screen, so pressing it again brings it back (memory only)
   const passed = new Set(); // steps the user went through, per question (memory only: not saved, not synced)
   const $ = sel => dock.querySelector(sel), $$ = sel => Array.from(dock.querySelectorAll(sel));
   const setText = (el, t) => { if(el && el.textContent !== t) el.textContent = t; };
@@ -459,7 +493,8 @@
   function commit(c, quiet){
     if(!c || !cur || cur.__k !== c.key + '|' + c.code) return; // the working entry belongs to another question
     const now = new Date().toISOString();
-    if(isLogged(cur)){
+    if(cur.keep && isLogged(cur)) unkeep(cur);
+    if(isLogged(cur) || cur.keep === true){
       const b = db.forms[c.key] || (db.forms[c.key] = {formId: c.formId, form: c.form, date: c.date, entries: {}});
       b.form = c.form; b.date = c.date;
       const prev = b.entries[c.code];
@@ -488,20 +523,29 @@
       cur.speedFlags = Array.isArray(cur.speedFlags) ? cur.speedFlags : [];
       if(!isLogged(cur)){ passed.delete(k + ':pat'); passed.delete(k + ':spd'); } // removed or never logged: the steps start again
       if(cur.errorCode && (cur.pattern || cur.speedFlags.length)){ passed.add(k + ':pat'); passed.add(k + ':spd'); } // a logged question reopens at "done"
-      const t = note(); if(t && t.value !== cur.note) t.value = cur.note || '';
+      if(stash && stash.k !== k) stash = null;
+      const t = note(); if(t && t.value !== noteOf(cur)) t.value = noteOf(cur);
     }
     setText(byId('tslItem'), c.code);
     setHidden(byId('tslTick'), !isLogged(cur));
     // which step the strip shows: the code chips, the reasoning chips, the speed chips, then just the picks
-    const stage = view || (!cur.errorCode ? 'code' : !cur.pattern && !passed.has(k + ':pat') ? 'pattern' : !passed.has(k + ':spd') ? 'speed' : 'done');
+    const kept = isKept(cur);
+    const stage = view || (kept ? 'done' : !cur.errorCode ? 'code' : !cur.pattern && !passed.has(k + ':pat') ? 'pattern' : !passed.has(k + ':spd') ? 'speed' : 'done');
     if(dock.dataset.stage !== stage){ dock.dataset.stage = stage; byId('tslFlow').scrollLeft = 0; }
-    const er = ERR.find(x => x[0] === cur.errorCode), p = PAT.find(x => x[0] === cur.pattern), txt = (cur.note || '').trim();
-    const sc = byId('tslSumCode'), sp = byId('tslSumPat'), ss = byId('tslSumSpd'), flags = cur.speedFlags.map(v => SPD.find(x => x[0] === v)).filter(Boolean), showSpd = stage === 'done' && flags.length > 0;
-    setHidden(sc, !er || stage === 'code'); setHidden(sp, !p || stage === 'pattern'); setHidden(ss, !showSpd);
+    const er = ERR.find(x => x[0] === cur.errorCode), p = PAT.find(x => x[0] === cur.pattern), txt = noteOf(cur).trim();
+    const sc = byId('tslSumCode'), sp = byId('tslSumPat'), ss = byId('tslSumSpd'), flags = cur.speedFlags.map(v => SPD.find(x => x[0] === v)).filter(Boolean);
+    const addPat = stage === 'done' && !!er && !p, showSpd = stage === 'done' && (flags.length > 0 || !!er), addSpd = showSpd && !flags.length;
+    setHidden(sc, !(er || kept) || stage === 'code'); setHidden(sp, !(p ? stage !== 'pattern' : addPat)); setHidden(ss, !showSpd);
+    sc.classList.toggle('tsl-kept', kept); sp.classList.toggle('tsl-add', addPat); ss.classList.toggle('tsl-add', addSpd);
     if(dock.dataset.spd !== (showSpd ? '1' : '0')) dock.dataset.spd = showSpd ? '1' : '0';
-    if(showSpd){ setHtml(ss, I.clock + '<span class="tsl-nm l-full">' + esc(flags.map(f => f[3]).join(' · ')) + '</span><span class="l-short">' + flags.length + '</span>'); setAttr(ss, 'title', flags.map(f => f[1] + ' ' + f[2]).join(', ') + '. Tap to change the speed flags.'); setAttr(ss, 'aria-label', 'Speed flags: ' + flags.map(f => f[2]).join(', ') + '. Change'); }
+    if(addSpd){ setHtml(ss, I.clock + '<span class="l-full">+ Speed</span><span class="l-short">+</span>'); setAttr(ss, 'title', 'Add speed flags'); setAttr(ss, 'aria-label', 'Add speed flags'); }
+    if(addPat){ setHtml(sp, '<span class="l-full">+ Reasoning</span><span class="l-short">+ Why</span>'); setAttr(sp, 'title', 'Add a reasoning pattern'); setAttr(sp, 'aria-label', 'Add a reasoning pattern'); }
+    if(kept){ setHtml(sc, I.keep + '<span class="tsl-nm">Keep</span>'); setAttr(sc, 'title', 'Kept for the book: not logged. Tap to change.'); setAttr(sc, 'aria-label', 'Kept for the book. Change'); }
+    if(showSpd && !addSpd){ setHtml(ss, I.clock + '<span class="tsl-nm l-full">' + esc(flags.map(f => f[3]).join(' · ')) + '</span><span class="l-short">' + flags.length + '</span>'); setAttr(ss, 'title', flags.map(f => f[1] + ' ' + f[2]).join(', ') + '. Tap to change the speed flags.'); setAttr(ss, 'aria-label', 'Speed flags: ' + flags.map(f => f[2]).join(', ') + '. Change'); }
     if(er){ setHtml(sc, '<b>' + er[0] + '</b><span class="tsl-nm"><span class="l-full">' + esc(er[1]) + '</span><span class="l-short">' + esc(er[2]) + '</span></span>'); setAttr(sc, 'title', er[3] + '. Tap to change the error code.'); setAttr(sc, 'aria-label', 'Error code ' + er[0] + ': ' + er[3] + '. Change'); }
     if(p){ setHtml(sp, '<i></i><span class="tsl-nm">' + esc(title(p[2])) + '</span>'); if(sp.style.getPropertyValue('--c') !== p[3]) sp.style.setProperty('--c', p[3]); setAttr(sp, 'title', p[1] + ' ' + p[2] + '. Tap to change the reasoning pattern.'); setAttr(sp, 'aria-label', 'Reasoning pattern ' + p[1] + ': ' + p[2] + '. Change'); }
+    setHidden(byId('tslKeep'), !c.isCorrect); setAttr(byId('tslKeep'), 'aria-pressed', String(kept));
+    setHidden($('.tsl-kind'), kept);
     setHidden(byId('tslCodes'), stage !== 'code'); setHidden(byId('tslPats'), stage !== 'pattern'); setHidden(byId('tslSpds'), stage !== 'speed');
     setHtml(byId('tslLbl'), stage === 'code' ? '<span class="w">Error</span>' : stage === 'pattern' ? '<span class="w">Reasoning</span><span class="o">optional</span>' : stage === 'speed' ? '<span class="w">Speed</span><span class="o">optional</span>' : ''); setAttr(byId('tslLbl'), 'title', stage === 'pattern' ? 'Optional. Skip it with the Skip chip, Next or Cmd/Ctrl+Enter.' : stage === 'speed' ? 'Optional. Tap any that apply, then Done.' : ''); setHidden(byId('tslLbl'), stage === 'done');
     // incorrect or unanswered: codes 1–4 first; correct: 5–7 first. The outlined chip shows the rest.
@@ -516,10 +560,10 @@
     $$('.tsl-spd').forEach(b => { const f = SPD.find(x => x[0] === b.dataset.spd), hint = b.dataset.spd === 'changed_answer' && c.changed; setAttr(b, 'aria-pressed', String(cur.speedFlags.indexOf(b.dataset.spd) >= 0)); b.classList.toggle('tsl-hint', hint); if(f) setAttr(b, 'title', f[1] + ' ' + f[2] + (hint ? ' · you changed your answer on this question' : '')); });
     setText(byId('tslSpdDone'), cur.speedFlags.length ? 'Done' : 'None');
     $$('.tsl-kind button').forEach(b => setAttr(b, 'aria-checked', String(b.dataset.kind === (cur.noteKind === 'reasoning' ? 'reasoning' : 'clinical'))));
-    const t = note(); if(t){ const ph = p ? p[5] : 'What will you do differently next time?'; if(t.placeholder !== ph) t.placeholder = ph; }
+    const t = note(); if(t){ const ph = kept ? 'What do you want to remember?' : p ? p[5] : 'What will you do differently next time?'; if(t.placeholder !== ph) t.placeholder = ph; }
     setText(byId('tslPrev'), txt ? txt.replace(/\s+/g, ' ') : 'Add a note…');
     byId('tslNoteBtn').classList.toggle('has', !!txt);
-    setHtml(byId('tslBadges'), txt && cur.noteKind === 'reasoning' ? '<span>Broad</span>' : '');
+    setHtml(byId('tslBadges'), !kept && txt && cur.noteKind === 'reasoning' ? '<span>Broad</span>' : '');
     setText(byId('tslCount'), String(countOf(c)));
     setAttr(byId('tslLog'), 'aria-label', countOf(c) + ' logged. Open the list'); setAttr(byId('tslLog'), 'title', 'Logged questions (' + countOf(c) + ')');
     lastC = c;
@@ -605,9 +649,28 @@
   }
   // the note box is as tall as its text, from two lines up to about six
   function fit(){ const t = note(); if(!t || !t.getClientRects().length) return; t.style.height = 'auto'; t.style.height = Math.min(140, Math.max(48, t.scrollHeight)) + 'px'; schedule(); }
+  // Keep on: log fields are set aside (stash) and the note moves to keepNote. Keep off: they come back, else the entry is removed.
+  function toggleKeep(c){
+    if(!c || !cur || !c.isCorrect) return;
+    const k = cur.__k, s = stash && stash.k === k ? stash : null;
+    if(isKept(cur)){
+      const text = cur.keepNote || '', was = s && s.was;
+      delete cur.keep; delete cur.keepNote;
+      if(was){ Object.assign(cur, was, {speedFlags: was.speedFlags.slice(), note: text}); stash = null; if(cur.errorCode && (cur.pattern || cur.speedFlags.length)){ passed.add(k + ':pat'); passed.add(k + ':spd'); } }
+      else{ cur.note = ''; stash = {k, text}; passed.delete(k + ':pat'); passed.delete(k + ':spd'); }
+    }else{
+      const was = isLogged(cur) ? {errorCode: cur.errorCode, pattern: cur.pattern, speedFlags: cur.speedFlags.slice(), note: cur.note} : null;
+      cur.keepNote = cur.note || (s && s.text) || ''; cur.keep = true;
+      cur.errorCode = ''; cur.pattern = ''; cur.speedFlags = []; cur.note = '';
+      stash = {k, was};
+    }
+    view = ''; const t = note(); if(t) t.value = noteOf(cur);
+    commit(c);
+  }
   function act(c, kind, value){
     if(!c || !cur) return;
     const pk = n => cur.__k + ':' + n;
+    if(cur.keep && (kind === 'code' || kind === 'pat' || kind === 'spd')){ unkeep(cur); stash = null; passed.delete(pk('pat')); passed.delete(pk('spd')); }
     if(kind === 'code'){ cur.errorCode = cur.errorCode === value ? '' : value; if(!cur.errorCode){ passed.delete(pk('pat')); passed.delete(pk('spd')); } }
     else if(kind === 'pat'){ cur.pattern = cur.pattern === value ? '' : value; if(cur.pattern) passed.add(pk('pat')); else passed.delete(pk('pat')); }
     else if(kind === 'skippat') passed.add(pk('pat'));
@@ -625,6 +688,7 @@
     else if(b.dataset.pat) act(c, 'pat', b.dataset.pat);
     else if(b.dataset.spd) act(c, 'spd', b.dataset.spd);
     else if(b.dataset.kind) act(c, 'kind', b.dataset.kind);
+    else if(b.dataset.act === 'keep') toggleKeep(c);
     else if(b.dataset.act === 'allcodes'){ showAll = !showAll; tick(); }
     else if(b.dataset.act === 'editcode'){ view = 'code'; tick(); }
     else if(b.dataset.act === 'editpat'){ view = 'pattern'; tick(); }
@@ -637,7 +701,7 @@
   });
   dock.addEventListener('input', e => {
     if(e.target !== note() || !cur) return;
-    cur.note = e.target.value; fit();
+    cur[isKept(cur) ? 'keepNote' : 'note'] = e.target.value; fit();
     clearTimeout(noteTimer); noteTimer = setTimeout(() => { noteTimer = 0; if(lastC) commit(lastC); }, 250);
   });
   dock.addEventListener('focusout', e => { if(e.relatedTarget && !dock.contains(e.relatedTarget) && dock.dataset.open === '1') setTimeout(() => setOpen(false, false), 0);
@@ -650,7 +714,7 @@
 
   // the note editor is only there while you write: a tap anywhere outside the logger saves and closes it
   document.addEventListener('pointerdown', e => { if(dock.dataset.open === '1' && !dock.hidden && !dock.contains(e.target) && !(sheet && sheet.contains(e.target))) setOpen(false, false); }, true);
-  // same keys as ThunderShadow: 1–7 code, Shift+1–7 pattern, Alt+1–6 speed. N opens the note. Only in Review, never while typing.
+  // same keys as ThunderShadow: 1–7 code, Shift+1–7 pattern, Alt+1–6 speed. N opens the note, K keeps for the book. Only in Review, never while typing.
   document.addEventListener('keydown', e => {
     const c = ctx(); if(!c || sheet) return;
     const t = e.target, typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.tagName === 'INPUT' && !/^(radio|checkbox|button|submit|reset|range|image|file|color)$/i.test(t.type || 'text')));
@@ -673,6 +737,7 @@
       e.preventDefault(); return;
     }
     if((e.key === 'n' || e.key === 'N') && !e.altKey){ e.preventDefault(); setOpen(true, true); }
+    else if((e.key === 'k' || e.key === 'K') && !e.altKey && c.isCorrect){ e.preventDefault(); toggleKeep(c); }
   });
 
   /* ---------- export ---------- */
@@ -685,7 +750,7 @@
     try{ if(lastC && lastC.key === key && e.block >= 1 && e.item >= 1){ let n = 0; for(let i = 0; i < e.block - 1; i++) n += activeBlocks[i].questions.length; return n + e.item; } }catch(err){}
     return null;
   }
-  const sorted = (b, key) => Object.values(b.entries).filter(isLogged).sort((x, y) => { const nx = entryOf(x, key), ny = entryOf(y, key); return nx != null && ny != null && nx !== ny ? nx - ny : (x.block - y.block) || (x.item - y.item); });
+  const sorted = (b, key, want = isLogged) => Object.values(b.entries).filter(want).sort((x, y) => { const nx = entryOf(x, key), ny = entryOf(y, key); return nx != null && ny != null && nx !== ny ? nx - ny : (x.block - y.block) || (x.item - y.item); });
   const keyOfBucket = b => Object.keys(db.forms).find(k => db.forms[k] === b);
   function rowsOf(b){
     const key = keyOfBucket(b);
@@ -738,9 +803,12 @@
     const draw = (msg, focus) => {
       const hadFocus = !!(sheet.contains(document.activeElement) && document.activeElement !== sheet);
       const b = db.forms[c.key], list = b ? sorted(b, c.key) : [], forms = Object.values(db.forms).filter(f => f.entries && Object.values(f.entries).some(isLogged)).length;
+      const kept = b ? sorted(b, c.key, isKept) : [];
+      const acts = e => `<button type="button" class="tsl-ib" data-s="go" data-b="${Number(e.block)}" data-i="${Number(e.item)}" title="Open question ${esc(e.examItem)}" aria-label="Open question ${esc(e.examItem)}">${I.go}</button><button type="button" class="tsl-ib" data-s="del" data-k="${esc(e.examItem)}" title="Remove this entry" aria-label="Remove entry ${esc(e.examItem)}">${I.bin}</button>`;
+      const keptHtml = kept.length ? `<h4>${I.keep}Kept for the book · ${kept.length}</h4><ul class="tsl-keptlist">${kept.map(e => `<li><span class="n">${esc(e.examItem)}</span><span class="t">${esc(e.keepNote || '')}</span><span class="a">${acts(e)}</span></li>`).join('')}</ul>` : '';
       const undoBtn = undo ? ' · <button type="button" class="tsl-undo" data-s="undo">Undo</button>' : '';
       sheet.innerHTML = `<div class="tsl-card"><header><div><h3>ThunderShadow log · ${esc(c.form)}</h3><p>${c.qbank ? 'Qbank review session (mixed forms; items numbered within this session) · ' : ''}${list.length} logged question${list.length === 1 ? '' : 's'} · ${esc(c.date)} · ${esc(whereText())}</p></div><button type="button" class="tsl-close" data-s="close" aria-label="Close" title="Close">${I.x}</button></header>
-<div class="tsl-list">${list.length ? `<table><thead><tr><th>Item</th><th>Code</th><th>Pattern</th><th class="c-s">Speed</th><th>Study note</th><th></th></tr></thead><tbody>${list.map(e => { const er = ERR.find(x => x[0] === e.errorCode), p = PAT.find(x => x[0] === e.pattern); return `<tr><td class="n">${esc(e.examItem)}</td><td>${er ? esc(er[0] + ' ' + er[1]) : ''}</td><td>${p ? esc(p[1] + ' ' + p[2]) : ''}</td><td class="c-s">${esc((e.speedFlags || []).map(v => (SPD.find(s => s[0] === v) || [])[1]).filter(Boolean).join(' '))}</td><td class="note">${esc(e.note || '')}${e.note && e.noteKind === 'reasoning' ? ' <em>(Broad)</em>' : ''}</td><td class="act"><button type="button" class="tsl-ib" data-s="go" data-b="${Number(e.block)}" data-i="${Number(e.item)}" title="Open question ${esc(e.examItem)}" aria-label="Open question ${esc(e.examItem)}">${I.go}</button><button type="button" class="tsl-ib" data-s="del" data-k="${esc(e.examItem)}" title="Remove this entry" aria-label="Remove entry ${esc(e.examItem)}">${I.bin}</button></td></tr>`; }).join('')}</tbody></table><ul class="tsl-cards">${list.map(e => { const er = ERR.find(x => x[0] === e.errorCode), p = PAT.find(x => x[0] === e.pattern), sp = (e.speedFlags || []).map(v => (SPD.find(s => s[0] === v) || [])[1]).filter(Boolean).join(' '); return `<li><div class="h"><span class="n">${esc(e.examItem)}</span>${er ? `<span>${esc(er[0] + ' ' + er[1])}</span>` : ''}${p ? `<span>${esc(p[1] + ' ' + p[2])}</span>` : ''}${sp ? `<span class="s">${esc(sp)}</span>` : ''}</div><div class="a"><button type="button" class="tsl-ib" data-s="go" data-b="${Number(e.block)}" data-i="${Number(e.item)}" title="Open question ${esc(e.examItem)}" aria-label="Open question ${esc(e.examItem)}">${I.go}</button><button type="button" class="tsl-ib" data-s="del" data-k="${esc(e.examItem)}" title="Remove this entry" aria-label="Remove entry ${esc(e.examItem)}">${I.bin}</button></div>${e.note ? `<div class="t">${esc(e.note)}${e.noteKind === 'reasoning' ? ' (Broad)' : ''}</div>` : ''}</li>`; }).join('')}</ul>` : '<p class="tsl-empty">Nothing logged for this form yet. Tap an error code under a question to log it.</p>'}</div>
+<div class="tsl-list">${list.length ? `<table><thead><tr><th>Item</th><th>Code</th><th>Pattern</th><th class="c-s">Speed</th><th>Study note</th><th></th></tr></thead><tbody>${list.map(e => { const er = ERR.find(x => x[0] === e.errorCode), p = PAT.find(x => x[0] === e.pattern); return `<tr><td class="n">${esc(e.examItem)}</td><td>${er ? esc(er[0] + ' ' + er[1]) : ''}</td><td>${p ? esc(p[1] + ' ' + p[2]) : ''}</td><td class="c-s">${esc((e.speedFlags || []).map(v => (SPD.find(s => s[0] === v) || [])[1]).filter(Boolean).join(' '))}</td><td class="note">${esc(e.note || '')}${e.note && e.noteKind === 'reasoning' ? ' <em>(Broad)</em>' : ''}</td><td class="act">${acts(e)}</td></tr>`; }).join('')}</tbody></table><ul class="tsl-cards">${list.map(e => { const er = ERR.find(x => x[0] === e.errorCode), p = PAT.find(x => x[0] === e.pattern), sp = (e.speedFlags || []).map(v => (SPD.find(s => s[0] === v) || [])[1]).filter(Boolean).join(' '); return `<li><div class="h"><span class="n">${esc(e.examItem)}</span>${er ? `<span>${esc(er[0] + ' ' + er[1])}</span>` : ''}${p ? `<span>${esc(p[1] + ' ' + p[2])}</span>` : ''}${sp ? `<span class="s">${esc(sp)}</span>` : ''}</div><div class="a">${acts(e)}</div>${e.note ? `<div class="t">${esc(e.note)}${e.noteKind === 'reasoning' ? ' (Broad)' : ''}</div>` : ''}</li>`; }).join('')}</ul>` : '<p class="tsl-empty">Nothing logged for this form yet. Tap an error code under a question to log it.</p>'}${keptHtml}</div>
 <footer><span class="tsl-msg" role="status">${!saveOk() ? esc('Not saved: this browser refused the write (storage full or blocked). Download the TSV now.') + undoBtn : confirmDel ? esc('Delete all ' + list.length + ' logged question' + (list.length === 1 ? '' : 's') + ' of this form?') : esc(msg || 'Same 13 columns as ThunderShadow’s Form log TSV.') + undoBtn}</span>${list.length ? (confirmDel ? `<button type="button" class="tsl-btn danger pri" data-s="delyes">Yes, delete</button><button type="button" class="tsl-btn" data-s="delno">Cancel</button>` : `<button type="button" class="tsl-btn danger" data-s="delform">Delete this form's log</button>`) : ''}${forms > 1 ? `<button type="button" class="tsl-btn" data-s="all">All ${forms} forms</button>` : ''}<button type="button" class="tsl-btn" data-s="copy" aria-disabled="${!list.length}">Copy TSV</button><button type="button" class="tsl-btn pri" data-s="dl" aria-disabled="${!list.length}">${I.down}Download TSV</button></footer></div>`;
       if(focus || hadFocus){ const t = (focus && sheet.querySelector('[data-s="' + focus + '"]')) || sheet.querySelector('.tsl-close'); if(t){ try{ t.focus(); }catch(e){} } }
     };
@@ -752,7 +820,7 @@
       if(s !== 'undo' && s !== 'del' && s !== 'delyes') undo = null; // the undo offer lasts until the next action
       if(s !== 'delform') confirmDel = false;
       const takeOut = (label, codes) => { if(noteTimer){ clearTimeout(noteTimer); noteTimer = 0; if(lastC) commit(lastC, true); }
-      const f = db.forms[c.key]; if(!f) return; const live = codes.filter(k => isLogged(f.entries[k])); undo = {label, items: live.map(k => [k, f.entries[k]])}; live.forEach(k => { f.entries[k] = tomb(f.entries[k], f.entries[k]); }); persist(c.key); curKey = ''; draw(label, 'undo'); schedule(); };
+      const f = db.forms[c.key]; if(!f) return; const live = codes.filter(k => isLogged(f.entries[k]) || isKept(f.entries[k])); undo = {label, items: live.map(k => [k, f.entries[k]])}; live.forEach(k => { f.entries[k] = tomb(f.entries[k], f.entries[k]); }); persist(c.key); curKey = ''; draw(label, 'undo'); schedule(); };
       if(s === 'close') closeSheet();
       else if(s === 'go') jump(Number(b.dataset.b), Number(b.dataset.i));
       else if(s === 'del') takeOut('Removed ' + b.dataset.k, [b.dataset.k]);
