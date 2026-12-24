@@ -6,15 +6,15 @@
 <!-- ThunderUSMLE: keep the page hidden until the UI layer has drawn its first view, so the old UI never flashes on open (20 s fallback; thunder-ui caps at 8 s) -->
 <style id="tuCloak">html:not([data-tu-ready]){background:#F6F7FB}html.tu-cloak-dark:not([data-tu-ready]){background:#0E1118}html:not([data-tu-ready]) body{visibility:hidden!important}html:not([data-tu-ready])::after{content:'';position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:16px;background:#A2283A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13.2 2 5 13.4h5.6L9.8 22 19 10.2h-5.7z'/%3E%3C/svg%3E") center/60% no-repeat;animation:tuPulse 1.4s ease-in-out infinite}@keyframes tuPulse{50%{opacity:.55}}</style>
 <script>(function(){var r=document.documentElement;try{var d=localStorage.getItem('ThunderUSMLE.themeMode')==='system'?!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):localStorage.getItem('step-simulator-ipad-menu-theme')==='dark';if(d)r.classList.add('tu-cloak-dark');}catch(e){}setTimeout(function(){if(!r.hasAttribute('data-tu-ready'))r.setAttribute('data-tu-ready','timeout');},20000);})();</script>
-<script src="./score-privacy.js?v=81"></script>
+<script src="./score-privacy.js?v=82"></script>
 <title>ThunderUSMLE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#A2283A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ThunderUSMLE">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=81">
-<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=81">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=82">
+<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=82">
 <!-- iPad launch screens: solid theme colour (matches #tuCloak) so there is no white/blue flash before the first paint -->
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2048x2732.png" media="(prefers-color-scheme: light) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2732x2048.png" media="(prefers-color-scheme: light) and (device-width: 1366px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
@@ -53,10 +53,10 @@
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-1536x2048.png" media="(prefers-color-scheme: dark) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-2048x1536.png" media="(prefers-color-scheme: dark) and (device-width: 1024px) and (device-height: 768px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 <!-- exam-simulator2 cloud auth loads early so the OAuth callback fragment is captured and removed before simulator initialization. -->
-<script src="./js/sync-config.js?v=81"></script>
-<script src="./js/form-updates-core.js?v=81"></script>
-<script src="./js/form-update-store.js?v=81"></script>
-<script src="./js/google-auth.js?v=81"></script>
+<script src="./js/sync-config.js?v=82"></script>
+<script src="./js/form-updates-core.js?v=82"></script>
+<script src="./js/form-update-store.js?v=82"></script>
+<script src="./js/google-auth.js?v=82"></script>
 
 <style>
 :root{
@@ -522,7 +522,7 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
   <div class="modern-menu">
     <aside class="modern-sidebar">
       <div class="brand-block">
-        <div class="brand-mark"><img src="./icons/icon-192.png?v=81" alt="STEP Simulator" /></div>
+        <div class="brand-mark"><img src="./icons/icon-192.png?v=82" alt="STEP Simulator" /></div>
         <div>
           <div class="menu-title">Step Exam Simulator</div>
           <div class="menu-subtitle">by Bladelord</div>
@@ -673,10 +673,10 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
 <div id="overviewRoot" class="hidden"></div>
 <div id="modalRoot" class="hidden"></div>
 
-<script src="jszip.min.js?v=81"></script>
-<script src="./qbank-builtin-tags.js?v=81"></script>
-<script src="./js/qid-migration.js?v=81"></script>
-<script src="./qbanks-core.js?v=81"></script>
+<script src="jszip.min.js?v=82"></script>
+<script src="./qbank-builtin-tags.js?v=82"></script>
+<script src="./js/qid-migration.js?v=82"></script>
+<script src="./qbanks-core.js?v=82"></script>
 <script>
 
 
@@ -3098,8 +3098,13 @@ document.addEventListener('click', function(e){
   async function startLibraryForm(id){ const rec=catalogForm(id); if(!rec) throw new Error('Form not found in DATA catalog.'); const bank=await readFormBank(id); importedBank=bank; currentBankRawText=JSON.stringify(bank,null,2); currentBankHash=rec.bankHash||await sha256Hex(currentBankRawText); selectedBlockIndex=0; activeSession=null; reviewMode=false; activeRunContext={type:'library', formId:id, qbank:false}; if($('#blockSizeSelect') && rec.suggestedBlockSize) $('#blockSizeSelect').value=rec.suggestedBlockSize; renderMenu(); setMenuMode('quick'); }
   async function reviewLibraryForm(id){ const rec=catalogForm(id); if(!rec) throw new Error('Form not found.'); const session=await readProgress(id); if(!session) throw new Error('No progress save found for this form.'); const bank=await readFormBank(id); importedBank=bank; currentBankRawText=JSON.stringify(bank,null,2); currentBankHash=rec.bankHash||await sha256Hex(currentBankRawText); activeRunContext={type:'library', formId:id, qbank:false}; session.bankHash=currentBankHash; session.libraryFormId=id; session.libraryFormName=rec.displayName||id; session.currentBlockPointer=0; if(session.blocks && session.blocks[0]) session.blocks[0].current=0; loadSessionForReview(session); }
 
-  async function readQbankProgress(){ if(!dataDirHandle) return {fileType:'StepExamSimulatorV75QbankProgress', used:{}, sessions:[], lastSelectedFormIds:null}; try{ const data=JSON.parse(await readText(await progressDir(),'QBANK_MODE_progress.json')); if(!data.used) data.used={}; if(!Array.isArray(data.sessions)) data.sessions=[]; if(data.lastSelectedFormIds && !Array.isArray(data.lastSelectedFormIds)) data.lastSelectedFormIds=null; return data; }catch(e){ return {fileType:'StepExamSimulatorV75QbankProgress', updatedAt:nowIso(), used:{}, sessions:[], lastSelectedFormIds:null}; } }
-  async function writeQbankProgress(qp){ qp.updatedAt=nowIso(); await writeText(await progressDir(),'QBANK_MODE_progress.json',JSON.stringify(qp,null,2)); }
+  /* Qbank test file safety: only a missing (or empty) file means "no tests". Any other read problem is retried, then nothing is written over the file. */
+  async function qbankFileText(){ const dir=await progressDir(); let err; for(let i=0;i<5;i++){ try{ const t=await readText(dir,'QBANK_MODE_progress.json'); if(!t) return null; JSON.parse(t); return t; }catch(e){ if(e&&e.name==='NotFoundError') return null; err=e; await new Promise(r=>setTimeout(r,80*(i+1))); } } throw err; }
+  /* backups/QBANK_PREVIOUS.json = the file before the last save; backups/QBANK_BEFORE_REMOVE_*.json = kept when a save drops a test (last 10) */
+  async function keepQbankCopy(oldText,newText){ try{ const ids=t=>((t&&JSON.parse(t).sessions)||[]).map(s=>s&&s.qbankTestId).filter(Boolean); const dir=await (await progressDir()).getDirectoryHandle('backups',{create:true}); const put=async name=>{ const w=await (await dir.getFileHandle(name,{create:true})).createWritable(); await w.write(oldText); await w.close(); }; await put('QBANK_PREVIOUS.json'); const now=new Set(ids(newText)); if(ids(oldText).some(id=>!now.has(id))){ await put(`QBANK_BEFORE_REMOVE_${new Date().toISOString().replace(/[:.]/g,'-')}.json`); const names=[]; for await (const [n] of dir.entries()) if(n.startsWith('QBANK_BEFORE_REMOVE_')) names.push(n); for(const n of names.sort().slice(0,-10)) await dir.removeEntry(n); } }catch(e){ console.warn('Qbank backup copy failed',e); } }
+  function warnQbankNotSaved(){ if(document.getElementById('qbankSaveWarn')) return; const d=document.createElement('div'); d.id='qbankSaveWarn'; d.setAttribute('role','alert'); d.textContent='Qbank progress not saved: the saved test file could not be read, so it was left unchanged.'; d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;padding:12px 16px;border-radius:10px;background:#8a1c1c;color:#fff;font:14px/1.4 system-ui;text-align:center'; document.body.appendChild(d); setTimeout(()=>d.remove(),10000); }
+  async function readQbankProgress(){ if(!dataDirHandle) return {fileType:'StepExamSimulatorV75QbankProgress', used:{}, sessions:[], lastSelectedFormIds:null}; try{ const text=await qbankFileText(); if(text==null) return {fileType:'StepExamSimulatorV75QbankProgress', updatedAt:nowIso(), used:{}, sessions:[], lastSelectedFormIds:null}; const data=JSON.parse(text); if(!data.used) data.used={}; if(!Array.isArray(data.sessions)) data.sessions=[]; if(data.lastSelectedFormIds && !Array.isArray(data.lastSelectedFormIds)) data.lastSelectedFormIds=null; return data; }catch(e){ console.warn('Qbank progress read failed',e); return {fileType:'StepExamSimulatorV75QbankProgress', updatedAt:nowIso(), used:{}, sessions:[], lastSelectedFormIds:null, __unread:true}; } }
+  async function writeQbankProgress(qp){ let old; try{ if(qp.__unread) throw new Error('read failed'); old=await qbankFileText(); }catch(e){ warnQbankNotSaved(); throw new Error('Qbank progress was not saved: the saved test file could not be read.'); } qp.updatedAt=nowIso(); const text=JSON.stringify(qp,null,2); if(old) await keepQbankCopy(old,text); await writeText(await progressDir(),'QBANK_MODE_progress.json',text); }
   function qbankSavedSelectedIds(qp){
     const allIds=(catalog.forms||[]).map(f=>f.id);
     const saved=Array.isArray(qp?.lastSelectedFormIds) ? qp.lastSelectedFormIds.filter(id=>allIds.includes(id)) : [];
@@ -3892,7 +3897,7 @@ document.addEventListener('click', function(e){
 
       function qbankDefaults(){return {fileType:'StepExamSimulatorV10QbankProgress',saveVersion:"10.2",updatedAt:nowIso(),used:{},sessions:[],lastSelectedFormIds:null,settings:{linkToLibrary:false,libraryReadOnly:true,defaultMode:'testing',defaultAttemptSource:'first',defaultBlockSize:40,defaultSecondsPerQuestion:90,protectFirst:true,confirmDelete:true}}}
       function qbankShape(q){q=q&&typeof q==='object'?q:qbankDefaults(); q.fileType='StepExamSimulatorV10QbankProgress'; q.saveVersion="10.2"; q.used=q.used||{}; q.sessions=Array.isArray(q.sessions)?q.sessions:[]; q.settings=Object.assign(qbankDefaults().settings,q.settings||{}); return q;}
-      const oldRQ=readQbankProgress; readQbankProgress=async()=>qbankShape(await oldRQ().catch(()=>qbankDefaults()));
+      const oldRQ=readQbankProgress; readQbankProgress=async()=>qbankShape(await oldRQ().catch(()=>Object.assign(qbankDefaults(),{__unread:true})));
       const oldWQ=writeQbankProgress; writeQbankProgress=async q=>{q=qbankShape(q); q.updatedAt=nowIso(); return oldWQ(q)};
 
       function newBundle(id){return {fileType:'StepExamSimulatorV10ProgressBundle',saveVersion:"10.2",formSlot:id,createdAt:nowIso(),updatedAt:nowIso(),activeAttemptId:null,attempts:[],explanationState:{}}}
@@ -6322,7 +6327,7 @@ document.addEventListener('click', function(e){
     async refreshLibraryAfterRestore(){ await this.ensureReady(); try{ await scanDataFolder(); }catch(e){ console.warn('Library rescan after cloud restore failed',e); } try{ await renderLibrary(); }catch(e){} try{ await renderQbankMode(); }catch(e){} return true; },
     async readFormProgressText(id){ await this.ensureReady(); try{return await readText(await progressDir(),`${id}_progress_save.json`);}catch(e){return null;} },
     async readFormSuspendedText(id){ await this.ensureReady(); try{return await readText(await progressDir(),`${id}_suspended_test.json`);}catch(e){return null;} },
-    async readQbankText(){ await this.ensureReady(); try{return await readText(await progressDir(),'QBANK_MODE_progress.json');}catch(e){return null;} },
+    async readQbankText(){ await this.ensureReady(); return await qbankFileText(); },
     async writeFormProgressText(id,text,bankHash){
       await this.ensureReady(); const rec=catalogForm(id); if(!rec) throw new Error(`Form ${id} is not loaded locally.`);
       if(bankHash && rec.bankHash && bankHash!==rec.bankHash) throw new Error(`Form version mismatch for ${id}.`);
@@ -6343,13 +6348,13 @@ document.addEventListener('click', function(e){
     },
     async deleteFormProgress(id){ await this.ensureReady(); forgetActiveSession(id); await removeFile(await progressDir(),`${id}_progress_save.json`); await removeFile(await progressDir(),`${id}_suspended_test.json`); const rec=catalogForm(id); if(rec){rec.progressSummary=null; upsertCatalogForm(rec); await writeCatalog();} try{await renderLibrary();}catch(e){} return true; },
     async writeQbankText(text){
-      await this.ensureReady(); if(text==null){ await removeFile(await progressDir(),'QBANK_MODE_progress.json'); return true; }
+      await this.ensureReady(); const before=await qbankFileText().catch(()=>null); if(text==null){ if(before) await keepQbankCopy(before,'{}'); await removeFile(await progressDir(),'QBANK_MODE_progress.json'); return true; }
       const incoming=JSON.parse(String(text)); if(!incoming || typeof incoming!=='object') throw new Error('Invalid Qbank progress payload.');
       let local={}; try{local=JSON.parse((await readText(await progressDir(),'QBANK_MODE_progress.json'))||'{}');}catch(e){}
       /* Keep device-local interface defaults; only durable Qbank progress is cloud-managed. */
       if(local.settings!==undefined) incoming.settings=local.settings; else delete incoming.settings;
       if(local.lastSelectedFormIds!==undefined) incoming.lastSelectedFormIds=local.lastSelectedFormIds; else delete incoming.lastSelectedFormIds;
-      await writeText(await progressDir(),'QBANK_MODE_progress.json',JSON.stringify(incoming,null,2)); try{await renderQbankMode();}catch(e){} return true;
+      const next=JSON.stringify(incoming,null,2); if(before) await keepQbankCopy(before,next); await writeText(await progressDir(),'QBANK_MODE_progress.json',next); try{await renderQbankMode();}catch(e){} return true;
     },
     async setThreeDigitScore(id,value){ await this.ensureReady(); const rec=catalogForm(id); if(!rec) throw new Error(`Form ${id} is not loaded locally.`); const nextScore=value==null?'':String(value); const scoreChanged=String(rec.threeDigitScore||'')!==nextScore; rec.threeDigitScore=nextScore; if(scoreChanged && !window.__STEP_SYNC_APPLYING_REMOTE) rec.updatedAt=nowIso(); upsertCatalogForm(rec); await writeCatalog(); if(scoreChanged && !window.__STEP_SYNC_APPLYING_REMOTE){ try{window.dispatchEvent(new CustomEvent('stepsim:three-digit-score',{detail:{formId:String(id),bankHash:String(rec.bankHash||''),value:nextScore}}));}catch(_e){} } try{await renderLibrary();}catch(e){} return true; },
     /* Sync V3 (Release B): the form's own question objects (texts for rebuilt block results) and display-field writes */
@@ -11375,18 +11380,18 @@ try{
 </script>
 
 <!-- exam-simulator2 Google Drive progress backup + library recovery -->
-<script src="./js/sync-merge.js?v=81"></script>
-<script src="./js/sync-storage.js?v=81"></script>
-<script src="./js/progress-sync.js?v=81"></script>
-<script src="./js/library-backup.js?v=81"></script>
-<script src="./js/qid-settings.js?v=81"></script>
-<script src="./js/sync3-core.js?v=81"></script>
-<script src="./js/sync3-bridge.js?v=81"></script>
-<script src="./js/sync3-store.js?v=81"></script>
-<script src="./js/sync3-drive.js?v=81"></script>
-<script src="./js/sync3-sync.js?v=81"></script>
-<script src="./js/sync3-migrate.js?v=81"></script>
-<script src="./js/sync3-boot.js?v=81"></script>
+<script src="./js/sync-merge.js?v=82"></script>
+<script src="./js/sync-storage.js?v=82"></script>
+<script src="./js/progress-sync.js?v=82"></script>
+<script src="./js/library-backup.js?v=82"></script>
+<script src="./js/qid-settings.js?v=82"></script>
+<script src="./js/sync3-core.js?v=82"></script>
+<script src="./js/sync3-bridge.js?v=82"></script>
+<script src="./js/sync3-store.js?v=82"></script>
+<script src="./js/sync3-drive.js?v=82"></script>
+<script src="./js/sync3-sync.js?v=82"></script>
+<script src="./js/sync3-migrate.js?v=82"></script>
+<script src="./js/sync3-boot.js?v=82"></script>
 
 
 <style id="exam-sim-cloud2-ui-polish">
@@ -11865,10 +11870,10 @@ try{
   #menu.theme-dark .v10-breakdown span{color:#b8d2df!important}
   #menu.theme-dark .v9-retbox{background:#4a3b20!important;border-color:#a98a46!important;color:#fff1bd!important}
 </style>
-<script src="./bulk-import.js?v=81"></script>
-<script src="./exam-notes.js?v=81"></script>
-<script src="./app-update.js?v=81"></script>
-<script src="./js/form-updates.js?v=81"></script>
+<script src="./bulk-import.js?v=82"></script>
+<script src="./exam-notes.js?v=82"></script>
+<script src="./app-update.js?v=82"></script>
+<script src="./js/form-updates.js?v=82"></script>
 <script id="a23-phase-b-start-engine">
 /* A23 Phase B: the start dialog can run any chosen set of blocks in one sitting, and can give a fixed break after
    each block instead of one shared break bank. Both are opt-in; "Start All Blocks", "Start Selected Block" and the
@@ -12295,15 +12300,15 @@ html body #examScreen.exam-dark .qbank-body[data-panel-mode] .exp-section.exp-co
   };
 })();
 </script>
-<script src="./item-code.js?v=81"></script>
-<script src="./nav-delay.js?v=81"></script>
-<script src="./thunder-ui.js?v=81"></script>
-<script src="./rapid-review.js?v=81"></script>
-<script src="./shadow-logger.js?v=81"></script>
-<script src="./analysis.js?v=81"></script>
-<script src="./qbanks.js?v=81"></script>
-<script src="./choice-epc.js?v=81"></script>
-<script src="./library-simple.js?v=81"></script>
-<script src="./revision-book.js?v=81"></script>
+<script src="./item-code.js?v=82"></script>
+<script src="./nav-delay.js?v=82"></script>
+<script src="./thunder-ui.js?v=82"></script>
+<script src="./rapid-review.js?v=82"></script>
+<script src="./shadow-logger.js?v=82"></script>
+<script src="./analysis.js?v=82"></script>
+<script src="./qbanks.js?v=82"></script>
+<script src="./choice-epc.js?v=82"></script>
+<script src="./library-simple.js?v=82"></script>
+<script src="./revision-book.js?v=82"></script>
 </body>
 </html>
