@@ -563,7 +563,7 @@ window.PBookCover = window.PBookCover || {};
       <div class="cols">
         <section><h2>By system <small>${t.sorted ? 'in book order' : ''}</small></h2>${group(t.rows, 1, t.systems, t.short)}</section>
         <section><h2>By subject <small>Step 2 CK disciplines</small></h2>${group(t.rows, 2, t.subjects)}
-          ${bars ? `<div class="perf"><h2>Whole form by subject</h2>${bars}</div>` : ''}</section>
+          ${bars ? `<div class="perf"><h2>${d.blocks ? (d.blocks.length > 1 ? 'These blocks by subject' : 'This block by subject') : 'Whole form by subject'}</h2>${bars}</div>` : ''}</section>
       </div>
       <footer><span>Q = question number in the form · p. = page in this book</span><span>Pappenheimer</span></footer>`;
   }
@@ -997,9 +997,10 @@ function keptOf(qs, blocks, log, attemptId) {
   return out;
 }
 // -> {entries, total} or null (no log / nothing linked), same as shadow.build with only the simulator log
-function shadowBuild(qs, blocks, log, attemptId) {
+function shadowBuild(qs, blocks, log, attemptId, inScope) { // inScope(n): count only these questions (block book)
   if (!log) return null;
   var se = fromSim(log, attemptId, linker(qs, blocks));
+  if (inScope) se = se.filter(function (e) { return inScope(e.n); });
   if (!se.length) return null;
   var by = {};
   se.forEach(function (e) { if (!by[e.n]) by[e.n] = e; });
@@ -1016,13 +1017,14 @@ function attemptOf(p) { // the active attempt's session (pappen.load_attempt)
 function attemptIdOf(p) { return ((p || {}).bundle || {}).activeAttemptId || null; }
 function savedAtOf(p) { p = p || {}; var b = p.bundle || {}; return p.exportedAt || b.updatedAt || (attemptOf(p) || {}).updatedAt || null; }
 
-function loadAttempt(sess) {
+function loadAttempt(sess, only) { // only: {block index: true} = read just these session blocks
   function at(m, i) {
     if (isObj(m)) { var v = m[String(i)]; return truthy(v) ? v : []; }
     return Array.isArray(m) && i < m.length && truthy(m[i]) ? m[i] : [];
   }
   var out = {};
   (sess.blocks || []).forEach(function (bl, bi) {
+    if (only && !only[bi]) return;
     // the app's first-answer rule (old saves can hold another block's firstAnswers); plain Node has only the raw field
     var fa = typeof resolveFirstAnswers === 'function' ? resolveFirstAnswers(sess, bi) : null;
     var qids = bl.questionQids || [];
@@ -1059,11 +1061,11 @@ function pickField(q, keys) {
 }
 
 /* ---------- form_summary ---------- */
-function formSummary(qs, att, sh, shmeta, cls) {
+function formSummary(qs, att, sh, shmeta, cls, nums) { // nums: the form's question numbers of qs (block book)
   var subj = {}, subjOrder = [], disc = {}, codes = {};
   var tot = {n: qs.length, answered: 0, correct: 0, time: 0, timed: 0, flagged: 0, flagged_right: 0, w2r: 0, r2w: 0, w2w: 0};
   qs.forEach(function (q, k) {
-    var n = k + 1, u = att[q.qid] || {};
+    var n = nums ? nums[k] : k + 1, u = att[q.qid] || {};
     var c = asInt(q.correct), pick = u.pick === undefined ? null : u.pick, first = u.first === undefined ? null : u.first;
     var sk = cls[n].system;
     if (!subj[sk]) { subj[sk] = [0, 0]; subjOrder.push(sk); }
@@ -1085,6 +1087,24 @@ function formSummary(qs, att, sh, shmeta, cls) {
   return tot;
 }
 
+/* ---------- block scope (Block review): the book of some session blocks only ---------- */
+// null = the whole form (no o.blocks). Never falls back to the whole form: a scope that cannot be resolved throws, because
+// the other blocks may be unfinished and their answers must not be printed.
+function scopeOf(o, sblocks) {
+  if (o.blocks === undefined || o.blocks === null) return null;
+  var only = {}, qid = {}, at = '';
+  if (!Array.isArray(o.blocks) || !o.blocks.length) throw new Error('empty block scope');
+  o.blocks.forEach(function (bi) {
+    var bl = sblocks[bi], ids = bl && bl.questionQids;
+    if (!Array.isArray(ids) || !ids.length) throw new Error('block ' + (bi + 1) + ' has no question ids');
+    only[bi] = true;
+    ids.forEach(function (id) { qid[pyStr(id)] = true; });
+    var c = bl.result && bl.result.completedAt;
+    if (c && String(c) > at) at = String(c);
+  });
+  return {only: only, qid: qid, completedAt: at || null};
+}
+
 /* ---------- prep ---------- */
 // a "Keep" question that was answered right (answered wrong it is just a wrong question)
 function keptItem(it) { return !!it.keep && it.pick !== null && it.pick === it.correct; }
@@ -1092,9 +1112,11 @@ function snap(o) {
   var slot = o.slot, form = o.form || {}, session = o.session || {}, rr = o.rr || {};
   var qs = [];
   (form.blocks || []).forEach(function (b) { (b.questions || []).forEach(function (q) { qs.push(q); }); });
-  var att = loadAttempt(session);
   var sblocks = session.blocks || [];
-  var sb = shadowBuild(qs, sblocks, o.shadowLog || null, o.attemptId || null);
+  var scope = scopeOf(o, sblocks);
+  var att = loadAttempt(session, scope && scope.only);
+  var inScope = scope ? function (n) { return !!scope.qid[pyStr(qs[n - 1].qid)]; } : null;
+  var sb = shadowBuild(qs, sblocks, o.shadowLog || null, o.attemptId || null, inScope);
   var sh = {};
   if (sb) sb.entries.forEach(function (e) { sh[e.n] = e; });
   var kp = keptOf(qs, sblocks, o.shadowLog || null, o.attemptId || null);
@@ -1106,6 +1128,7 @@ function snap(o) {
   };
   var items = [];
   qs.forEach(function (q, k) {
+    if (inScope && !inScope(k + 1)) return;
     var n = k + 1, qid = q.qid, u = att[qid] || {};
     var r = rr[qid], rt = truthy(r) ? r : null, e = sh[n];
     var ep = q.explanationPanel || {};
@@ -1144,13 +1167,22 @@ function snap(o) {
   var m = PAGE.margin_mm, gap = PAGE.gap_mm;
   var r2 = function (x) { return Math.round(x * 100) / 100; };
   var page = Object.assign({}, PAGE, {card_w_mm: r2(210 - 2 * m), card_h_mm: r2((297 - 2 * m - 0.5 - gap) / 2), full_h_mm: r2(297 - 2 * m - 0.5 - gap)});
-  var summary = formSummary(qs, att, sh, sb, cls);
+  var nums = scope ? qs.map(function (q, k) { return k + 1; }).filter(inScope) : null;
+  if (nums && !nums.length) throw new Error('no question of the form is in these blocks');
+  var summary = formSummary(nums ? nums.map(function (n) { return qs[n - 1]; }) : qs, att, sh, sb, cls, nums);
   summary.book = {view: 'explrep', highlights: true, filters: [], items: '', questions: items.length, kept: items.filter(keptItem).length,
     pages: plan.length + 2, sorted: true, vector: true};
   var completed = session.completedAt === undefined ? null : session.completedAt;
-  return {slot: slot, view: 'explrep', formTitle: form.title || slot, completedAt: completed, completedLocal: localTime(completed),
+  if (scope && !completed) completed = scope.completedAt;
+  var out = {slot: slot, view: 'explrep', formTitle: form.title || slot, completedAt: completed, completedLocal: localTime(completed),
     prettyTitle: prettyName(slot), madeAt: localTime(o.now === undefined ? new Date() : o.now), savedAt: localTime(o.savedAt === undefined ? null : o.savedAt),
     page: page, summary: summary, toc: toc, items: items};
+  if (scope) {
+    var label = pyStr(o.blockLabel);
+    if (label) out.prettyTitle += ' · ' + label;
+    out.blockLabel = label; out.blocks = o.blocks.slice();
+  }
+  return out;
 }
 
 var api = {snap: snap, classify: classify, attemptOf: attemptOf, attemptIdOf: attemptIdOf, savedAtOf: savedAtOf, prettyName: prettyName,
@@ -1371,6 +1403,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>'
   };
 
+  // PDF name part of a block book: _block2, _blocks1-2 (a run), _blocks1+3 (not a run); '' for the whole form
+  function blockPart(blocks){
+    if(!blocks || !blocks.length) return '';
+    const n = blocks.map(i => i + 1).sort((a, b) => a - b);
+    if(n.length === 1) return '_block' + n[0];
+    return '_blocks' + (n[n.length - 1] - n[0] === n.length - 1 ? n[0] + '-' + n[n.length - 1] : n.join('+'));
+  }
+
   // One book at a time. Re-calling mount() with the same cfg.key (the Report Card was re-rendered) keeps the sheet, the card
   // cache and the idle prewarm and only draws the row into the new host; a different key (other form / attempt) drops the old one.
   let CUR = null;
@@ -1405,7 +1445,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     // ---------- 1. one row on the Report Card
     function drawRow(){
       if(!host_) return;
-      host_.innerHTML = `<div class="pb-entry"><span class="ic">${I.book}</span><span class="tx"><b>Revision book</b><span id="pbEntrySum"></span></span>
+      const lab = (d && d.blockLabel) || cfg.label;                 // block book: "Revision book · Block 2"
+      host_.innerHTML = `<div class="pb-entry"><span class="ic">${I.book}</span><span class="tx"><b>Revision book${lab ? ' · ' + esc(lab) : ''}</b><span id="pbEntrySum"></span></span>
         <button class="pb-btn" id="pbOpen">Make book</button></div>`;
       applyTheme();
       const btn = host_.querySelector('#pbOpen'), sum = host_.querySelector('#pbEntrySum');
@@ -1510,7 +1551,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     function close(){ document.body.classList.remove('pb-open'); if(ui) ui.classList.remove('preview'); pageRules(false); }
     function savePdf(){
       if(!ready) return;
-      const v = P.viewOf(o), name = (d.slot || 'book') + (v === 'rr' ? '' : '_' + v) + ({wrong: '_wrong', wu: cnt.shadow ? '_wrong_unstable' : '_wrong_flagged', all: '_full'})[o.set] + (P.rtOf(o) ? '_ruletrap' : '') + (P.rrtOf(o) ? '_ruletrap' : '') + (o.hl ? '' : '_nohl') + (o.ord ? '_formorder' : '') + '_book';
+      const v = P.viewOf(o), name = (d.slot || 'book') + blockPart(d.blocks) + (v === 'rr' ? '' : '_' + v) + ({wrong: '_wrong', wu: cnt.shadow ? '_wrong_unstable' : '_wrong_flagged', all: '_full'})[o.set] + (P.rtOf(o) ? '_ruletrap' : '') + (P.rrtOf(o) ? '_ruletrap' : '') + (o.hl ? '' : '_nohl') + (o.ord ? '_formorder' : '') + '_book';
       const t = document.title; document.title = name;  // browsers name the PDF after the page title
       const back = () => { document.title = t; window.removeEventListener('afterprint', back); };
       window.addEventListener('afterprint', back); window.print(); setTimeout(back, 60000);
@@ -1561,8 +1602,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     return !slot || slot === 'QBANK_MODE' ? '' : slot;
   }
   const attemptOf = session => str(session && (session.attemptId || session.sessionId));
-  // one key per (form, attempt, completion): same key = same book, kept across Report Card re-renders
-  const keyOf = (slot, session) => slot + '::' + attemptOf(session) + '::' + str(session && session.completedAt);
+  // Block review (block-review.js): which session blocks the Report Card shows. null = the whole form (also without that
+  // module). If it cannot say, the scope is empty, which gives no book: a whole-form book could print an unfinished block.
+  function scopeNow(){
+    const R = typeof window !== 'undefined' ? window.BlockReview : undefined;
+    if(!R || typeof R.blocks !== 'function') return null;
+    try{
+      const b = R.blocks();
+      if(b === null || b === undefined) return null;
+      let label = ''; try{ label = typeof R.label === 'function' ? str(R.label()) : ''; }catch(e){}
+      return {blocks: Array.from(b), label};
+    }catch(e){ return {blocks: [], label: ''}; }
+  }
+  const scopeKey = scope => scope ? '::blocks=' + scope.blocks.join(',') + '::' + scope.label : '';
+  // every scoped block must say which questions it has
+  const scopeOk = (session, scope) => !scope || (scope.blocks.length > 0 && scope.blocks.every(i => {
+    const b = session && session.blocks && session.blocks[i];
+    return !!(b && Array.isArray(b.questionQids) && b.questionQids.length);
+  }));
+  // one key per (form, attempt, completion, block scope): same key = same book, kept across Report Card re-renders
+  const keyOf = (slot, session, scope) => slot + '::' + attemptOf(session) + '::' + str(session && session.completedAt) + scopeKey(scope);
   // ThunderShadow buckets of this form as the log-file shape PBookPrep.snap wants; null when the logger has nothing for it
   function shadowFor(db, slot){
     const forms = db && db.forms, buckets = {};
@@ -1574,7 +1633,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
   const imageOf = q => (q && (q.image || q.imageFile)) || '';
   const isoOf = v => { const t = v ? new Date(v) : null; return t && !isNaN(t) ? t.toISOString() : ''; };
 
-  const api = {slotOf, attemptOf, keyOf, shadowFor, imageOf, isoOf};
+  const api = {slotOf, attemptOf, keyOf, scopeNow, scopeOk, shadowFor, imageOf, isoOf};
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   if(typeof document === 'undefined') return;
 
@@ -1587,31 +1646,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     for(let i = 0; i < 12; i++){ const d = R.formData(slot); if(d) return d.items || null; await sleep(120); }
     return null;
   }
-  async function makeSnap(slot){
+  // `scope` is the one the mount key was made from: if the session or the scope has moved on meanwhile, no snap.
+  async function makeSnap(slot, scope){
+    const attempt = attemptOf(activeSession);
+    const moved = () => attemptOf(activeSession) !== attempt || scopeKey(scopeNow()) !== scopeKey(scope);
     await idle();
     const form = importedBank, session = activeSession;                 // app globals (script-scope lets)
     if(!form || !session) throw new Error('no attempt in memory');
     const rr = await rrOf(slot);
     let db = null; try{ db = window.ShadowLogger && window.ShadowLogger.data(); }catch(e){}
     await idle();
-    return window.PBookPrep.snap({slot, form, session, rr, shadowLog: shadowFor(db, slot), attemptId: attemptOf(session),
-      savedAt: isoOf(session.updatedAt || session.completedAt), now: new Date().toISOString(), imageOf});
+    if(moved()) throw new Error('the Report Card changed while the book was being prepared');
+    const o = {slot, form, session, rr, shadowLog: shadowFor(db, slot), attemptId: attemptOf(session),
+      savedAt: isoOf(session.updatedAt || session.completedAt), now: new Date().toISOString(), imageOf};
+    if(scope){ o.blocks = scope.blocks; o.blockLabel = scope.label; }
+    return window.PBookPrep.snap(o);
   }
 
   // the book's data signature: the review screen can add highlights or ThunderShadow notes, so a Report Card shown again
   // re-makes the snap (pure JS, a few ms) and rebuilds the book only if something the book prints has changed
   let base = '', sig = '', checking = 0;
   const sigOf = d => JSON.stringify(d && d.items);
-  function mountNew(host, slot, key, data){
-    base = key; const p = (data || makeSnap(slot)).then(d => { sig = sigOf(d); return d; });
-    window.PBookUI.mount(host, {key: key + '#' + Date.now(), data: p, imgBase: '', title: null});
+  function mountNew(host, slot, key, scope, data){
+    base = key; const p = (data || makeSnap(slot, scope)).then(d => { sig = sigOf(d); return d; },
+      e => { if(base === key) base = ''; throw e; });            // a failed book is tried again on the next Report Card
+    window.PBookUI.mount(host, {key: key + '#' + Date.now(), data: p, imgBase: '', title: null, label: scope ? scope.label : ''});
   }
-  async function recheck(slot, key){
+  async function recheck(slot, key, scope){
     const run = ++checking;
-    let d; try{ d = await makeSnap(slot); }catch(e){ return; }
+    let d; try{ d = await makeSnap(slot, scope); }catch(e){ return; }
     const cur = window.PBookUI.current();
     if(run !== checking || base !== key || !cur || cur.isOpen() || !cur.host || !cur.host.isConnected || sigOf(d) === sig) return;
-    mountNew(cur.host, slot, key, Promise.resolve(d));
+    mountNew(cur.host, slot, key, scope, Promise.resolve(d));
   }
 
   function place(){
@@ -1619,17 +1685,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
     const card = ws.querySelector('.modern-report');
     if(!card) return;
     if(!window.PBookPrep || !window.PBookUI) return;
-    let slot = '', key = '';
-    try{ slot = slotOf(importedBank, activeSession); key = slot && keyOf(slot, activeSession); }catch(e){ return; }
+    let slot = '', key = '', scope = null, ok = true;
+    try{ slot = slotOf(importedBank, activeSession); scope = scopeNow(); key = slot && keyOf(slot, activeSession, scope); ok = scopeOk(activeSession, scope); }catch(e){ return; }
     if(!slot) return;
     let host = card.querySelector('#revisionBookHost');
+    if(!ok){                                                                               // no book for this scope: no row
+      const old = window.PBookUI.current(); if(old) old.destroy();
+      base = ''; if(host) host.remove();
+      return;
+    }
     const cur = window.PBookUI.current(), same = !!(cur && base === key);
     if(host && same) return;                                                               // already shown
     // ThunderUI's Score Report (both apps) removes .report-hero and keeps the card as .tu-rep-hero inside .tu-rep-wrap; the legacy card still has .report-hero
     const hero = card.querySelector('.tu-rep-hero') || card.querySelector('.report-hero'); if(!hero) return;
     if(!host){ host = document.createElement('div'); host.id = 'revisionBookHost'; hero.insertAdjacentElement('afterend', host); }
-    if(same){ cur.rehost(host); recheck(slot, key); return; }
-    mountNew(host, slot, key);
+    if(same){ cur.rehost(host); recheck(slot, key, scope); return; }
+    mountNew(host, slot, key, scope);
   }
 
   // Report Card is drawn by innerHTML on #workspace (through several wrappers of renderFinalReport), so watch the workspace
@@ -1642,6 +1713,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
       const cur = window.PBookUI && window.PBookUI.current(); if(!cur || cur.isOpen()) return;
       const h = cur.host; if(!h || !h.isConnected || !h.getClientRects().length){ cur.destroy(); base = ''; }
     }, 4000);
+    // the Block review switch can change while a Report Card is up (after its own redraw, hence the timeout)
+    // only for a Report Card that is on screen: a left-over one of a half-done form must not get a book when the switch goes off
+    window.addEventListener('blockreview', () => setTimeout(() => { try{
+      const c = ws.querySelector('.modern-report'); if(c && c.getClientRects().length) place(); }catch(e){ console.warn('Revision book:', e); } }, 0));
     try{ place(); }catch(e){}
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

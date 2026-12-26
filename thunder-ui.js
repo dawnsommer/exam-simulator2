@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 82;
+  const TU_RELEASE = 83;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -1166,7 +1166,7 @@ ${H} .tu-setsub .tu-qidmsg{margin:12px 0 0!important}
 .tu-report .tu-rep-wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .tu-report .tu-card{background:var(--tu-surface);border:1px solid var(--tu-line2);border-radius:24px;box-shadow:var(--tu-shadow);color:var(--tu-on)}
 .tu-report .tu-rep-hero{padding:24px 28px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;border-radius:28px}
-.tu-report .tu-rep-top{display:flex;align-items:center}
+.tu-report .tu-rep-top{display:flex;align-items:center;gap:12px}
 .tu-report .tu-rep-home{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px 0 15px;margin:0;border:0;border-radius:999px;background:var(--tu-p);color:var(--tu-onp);font:700 15px/1 var(--tu-font);letter-spacing:.01em;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 12px rgba(0,0,0,.08);transition:transform .12s ease,box-shadow .12s ease}
 .tu-report .tu-rep-home:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(0,0,0,.14),0 8px 18px rgba(0,0,0,.12)}
 .tu-report .tu-rep-home:focus-visible{outline:3px solid var(--tu-p);outline-offset:3px}
@@ -2013,6 +2013,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     cardAction(id, `[data-action="${act}"]`);
   }
   document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-tu-open-sync]')){ e.preventDefault(); openSync(); } });
+  window.addEventListener('blockreview', () => scheduleSettings(true));
   window.addEventListener('scoreprivacy', () => { if(byId('tuHome')) scheduleLibrary(); try{ paintSheet(); }catch(e){} scheduleSettings(true); scheduleExam(); });
   window.addEventListener('resize', () => { if(byId('tuHome')) scheduleLibrary(); }); // re-measures the "Show all tabs" toggle
   document.addEventListener('click', e => { const p = e.target.closest && e.target.closest('#tuHome .tu-more-panel button'); if(p) p.closest('details')?.removeAttribute('open'); });
@@ -3043,7 +3044,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const dot = id => `<button type="button" class="tu-dot" role="radio" aria-checked="${accent === id}" data-tu-pick="${id}" style="background:${ACCENTS[id].brand}" aria-label="${esc(ACCENTS[id].label)}" title="${esc(ACCENTS[id].label)}"></button>`;
     const theme = `<div class="tu-setseg" role="radiogroup" aria-label="Theme">${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Auto']].map(([v, l, ico]) => `<button type="button" role="radio" aria-checked="${mode === v}" data-tu-theme="${v}">${ico ? icon(ICONS[ico], 16) : ''}${l}</button>`).join('')}</div>`;
     return setGroup('look', 'Look', setRow('Theme', '', theme) + setRow('Accent color', 'Also tints the app icon' + (IPAD ? ' (add the app to the Home Screen again to update it)' : ''), `<div class="tu-dots" role="radiogroup" aria-label="Accent color">${Object.keys(ACCENTS).map(dot).join('')}</div>`) + '<div class="tu-setmount" data-tu-mount="libstyle"></div>') +
-      setGroup('exam', 'Exam', setRow('Exam style', 'NBME looks like test day. Modern fits phones.', segBtns('Exam style', [['nbme', 'NBME'], ['modern', 'Modern']], examStyle(), 'data-tu-examstyle')), 'Other exam-screen options stay in the exam’s own Settings menu.') +
+      setGroup('exam', 'Exam', setRow('Exam style', 'NBME looks like test day. Modern fits phones.', segBtns('Exam style', [['nbme', 'NBME'], ['modern', 'Modern']], examStyle(), 'data-tu-examstyle')) + (window.BlockReview ? swRow('Results after each block', 'When a block ends, see its result, review it and print its book before you start the next one. The clock stops meanwhile.', 'data-tu-blockreview', window.BlockReview.on()) : ''), 'Other exam-screen options stay in the exam’s own Settings menu.' + (window.BlockReview ? ' Results after each block applies to forms with 2 or more blocks.' : '')) +
       (window.ScorePrivacy ? setGroup('privacy', 'Privacy', swRow('Hide scores', 'Covers every score, percentage and right or wrong count, in all tabs and reports. Progress stays visible.', 'data-tu-hidescores', hid()), 'Only on this device.') : '');
   }
   const FLAG_HINTS = {meter:'Progress bar on the tab', overall:'Counts in the main ring', completed:'Listed under Completed', chip:'Score chips on cards'};
@@ -3229,6 +3230,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     ['appearance', 'Accent color', 'accent colour crimson blue teal icon brand'],
     ['appearance', 'Library style', 'library simple classic list layout up next'],
     ['appearance', 'Exam style', 'nbme modern test day phone phones'],
+    ['appearance', 'Results after each block', 'block results review after each block nbme timed section score per block', {br:true}],
     ['appearance', 'Hide scores', 'privacy private blur hide cover mask score scores percentage percent results correct incorrect'],
     ['library', 'Card layout', 'card density comfortable compact list grid view cards'],
     ['library', 'Keep CMS forms open', 'cms subject tiles expanded'],
@@ -3265,7 +3267,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const toks = setUi.q.toLowerCase().split(/\s+/).filter(Boolean);
     return SET_INDEX.map((h, i) => [h, i]).filter(([h]) => {
       const o = h[3] || {};
-      if(o.ipad && !IPAD || o.local && IPAD) return false; if(o.need && !byId(o.need)) return false;
+      if(o.ipad && !IPAD || o.local && IPAD || o.br && !window.BlockReview) return false; if(o.need && !byId(o.need)) return false;
       const hay = (h[1] + ' ' + h[2] + ' ' + setPaneLabel(h[0])).toLowerCase();
       return toks.every(t => hay.includes(t));
     });
@@ -3573,6 +3575,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
       if(id === 'setLinkQbank') qbDefaultsSaved('linkToLibrary', on, p);
       return; }
     if(t.hasAttribute('data-tu-hidescores')){ window.ScorePrivacy.set(!hid()); scheduleSettings(); return; } // every view repaints on the scoreprivacy event
+    if(t.hasAttribute('data-tu-blockreview')){ window.BlockReview.set(!window.BlockReview.on()); scheduleSettings(); return; }
     if(t.hasAttribute('data-tu-cmskeep')){ const on = !keepCms(); store.set(KEYS.cmsKeep, on ? 'on' : 'off'); scheduleLibrary(); scheduleSettings(); return; }
     if(ds.tuDefmode){ const v = ds.tuDefmode; ovSet('mode', v); scheduleSettings(); const p = legacyDo('safety', () => { setLegacyEl(legacyIn('#setDefaultMode'), v); setLegacy('qbankRunMode', v); }); qbDefaultsSaved('defaultMode', v, p); return; }
     if(t.hasAttribute('data-tu-reset')){ legacyDo('qbank', () => clickLegacy('#settingsPanel [data-v9="settings-reset-qbank"]')); return; }
@@ -3712,8 +3715,12 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     let results = [];
     try{ results = getCompletedResults(); }catch(e){}
     let blocks = results.length ? results : ((typeof activeSession !== 'undefined' && activeSession && activeSession.blocks) || []).map(b => b && b.result).filter(Boolean);
+    // block review (block-review.js): the report limited to one block, or to the blocks done so far. null = all of it
+    const BR = window.BlockReview, scope = BR ? BR.scope() : null, part = BR ? BR.blocks() : null;
+    let entries = blocks.map((r, bi) => ({r, bi}));
+    if(scope !== null){ entries = entries.filter(x => x.bi === scope); blocks = entries.map(x => x.r); } // the legacy bodies and tabs under this are limited by renderFinalReport
     const rows = [];
-    blocks.forEach((r, bi) => withFirstAnswers(activeSession, r, bi).forEach(a => { const q = questionFor(r, bi, a); rows.push({b:bi, a, q, subject:subjectOf(a, q), topic:topicOf(a, q), changed:changedAnswer(a)}); }));
+    entries.forEach(({r, bi}) => withFirstAnswers(activeSession, r, bi).forEach(a => { const q = questionFor(r, bi, a); rows.push({b:bi, a, q, subject:subjectOf(a, q), topic:topicOf(a, q), changed:changedAnswer(a)}); }));
     const total = rows.length, correct = rows.filter(x => x.a.chosen !== null && x.a.chosen !== undefined && (x.a.isCorrect || x.a.chosen === x.a.correct)).length;
     const blank = rows.filter(x => x.a.chosen === null || x.a.chosen === undefined).length, wrong = total - correct - blank;
     const marked = rows.filter(x => x.a.flagged).length, changed = rows.filter(x => x.changed).length;
@@ -3723,8 +3730,10 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     let attempt = '';
     try{ attempt = (activeSession && (activeSession.attemptLabel || activeSession.v9AttemptLabel || activeSession.attemptName)) || ''; }catch(e){}
     let done = '';
-    try{ const at = (activeSession && activeSession.completedAt) || (blocks[blocks.length - 1] || {}).completedAt; if(at) done = 'completed ' + new Date(at).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); }catch(e){}
-    const meta = [attempt, done, blocks.length + (blocks.length === 1 ? ' block' : ' blocks'), secs ? fmtTime(secs) + ' answering' : ''].filter(Boolean).join(' · ');
+    try{ const at = (part && part.length === 1 && (blocks[0] || {}).completedAt) || (activeSession && activeSession.completedAt) || (blocks[blocks.length - 1] || {}).completedAt; if(at) done = 'completed ' + new Date(at).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); }catch(e){}
+    const ofAll = part ? activeSession.blocks.length : 0;
+    const count = !part ? blocks.length + (blocks.length === 1 ? ' block' : ' blocks') : part.length === 1 ? `Block ${part[0] + 1} of ${ofAll}` : `${part.length} of ${ofAll} blocks`;
+    const meta = [attempt, done, count, secs ? fmtTime(secs) + ' answering' : ''].filter(Boolean).join(' · ');
     // subjects
     const subj = new Map();
     rows.forEach(x => { const s = subj.get(x.subject) || {n:0, c:0}; s.n++; if(x.a.chosen === x.a.correct) s.c++; subj.set(x.subject, s); });
@@ -3734,7 +3743,7 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     const firstWrong = rows.find(x => x.a.chosen !== x.a.correct);
     // build the new layout and move the existing controls (with their listeners) into it
     const wrap = document.createElement('div'); wrap.className = 'tu-rep-wrap';
-    wrap.innerHTML = `<div class="tu-rep-top"><button type="button" class="tu-rep-home" data-tu-rep-home title="Save and go to Home">${icon(XI.home, 18)}<span>Home</span></button></div><section class="tu-card tu-rep-hero"><div class="tu-rep-copy"><span class="tu-kicker">Score report</span><h1 class="tu-rep-title">${esc(title)}</h1><span class="tu-rep-meta">${esc(meta)}</span><div class="tu-rep-actions" data-tu-slot="review"><button type="button" class="tu-btn" data-tu-review="all">Review all</button>${wrong + blank ? `<button type="button" class="tu-btn tonal" data-tu-review="incorrect">Review incorrect${hid() ? '' : ` (${wrong + blank})`}</button>` : ''}<div class="tu-revin" role="radiogroup" aria-label="Review in"><span>Review in</span>${[['nbme', 'NBME'], ['modern', 'Modern']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${examStyle() === v}" data-tu-revin="${v}">${l}</button>`).join('')}</div></div><div class="tu-rep-actions secondary-row" data-tu-slot="files"></div></div>` +
+    wrap.innerHTML = `<div class="tu-rep-top"><button type="button" class="tu-rep-home" data-tu-rep-home title="Save and go to Home">${icon(XI.home, 18)}<span>Home</span></button>${BR ? BR.topHtml() : ''}</div><section class="tu-card tu-rep-hero"><div class="tu-rep-copy"><span class="tu-kicker">${scope !== null ? 'Block result' : 'Score report'}</span><h1 class="tu-rep-title">${esc(part ? `${title} · ${BR.label()}` : title)}</h1><span class="tu-rep-meta">${esc(meta)}</span>${BR ? BR.chipsHtml() : ''}<div class="tu-rep-actions" data-tu-slot="review"><button type="button" class="tu-btn" data-tu-review="all">Review all</button>${wrong + blank ? `<button type="button" class="tu-btn tonal" data-tu-review="incorrect">Review incorrect${hid() ? '' : ` (${wrong + blank})`}</button>` : ''}<div class="tu-revin" role="radiogroup" aria-label="Review in"><span>Review in</span>${[['nbme', 'NBME'], ['modern', 'Modern']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${examStyle() === v}" data-tu-revin="${v}">${l}</button>`).join('')}</div></div><div class="tu-rep-actions secondary-row" data-tu-slot="files"></div></div>` +
       `<div class="tu-rep-score"><div class="tu-ring" data-sp="ring" style="--v:${percent}" role="img" aria-label="${hid() ? 'Score hidden' : `Score ${percent} percent, ${correct} of ${total} correct`}"><div><b data-sp="big">${percent}%</b><span data-sp="gone">${correct} / ${total}</span></div></div><div class="tu-legend"><span><i style="background:var(--tu-ok)"></i><b data-sp="v">${correct}</b> correct</span><span><i style="background:var(--tu-bad)"></i><b data-sp="v">${wrong}</b> incorrect</span><span><i style="background:var(--tu-on3)"></i><b data-sp="v">${blank}</b> unanswered</span><span><i style="background:var(--tu-warn)"></i><b>${marked}</b> marked</span>${total ? `<span>${Math.round(secs / total)} s average per question</span>` : ''}</div></div></section>` +
       `<div class="tu-rep-row" data-tu-slot="row"><section class="tu-card tu-subjects" aria-label="By subject"><h2 class="tu-h">By subject</h2>${subjectsHtml}</section></div>` +
       `<section class="tu-card tu-qs" aria-label="Questions"><div class="tu-qs-head" data-tu-slot="qhead"><div class="tu-qs-tools" data-tu-slot="tools"><div class="tu-chips" role="group" aria-label="Show"></div></div></div><div data-tu-slot="blocks"></div><div class="tu-qs-foot" aria-live="polite"></div></section>`;
@@ -4079,9 +4088,12 @@ ${XB} .pause-card,${XB} #appDialogLayer .app-dialog{max-width:calc(100vw - 24px)
     if(!t){ t = document.createElement('div'); t.id = 'tuxToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     t.textContent = text; clearTimeout(examToast.timer); examToast.timer = setTimeout(() => t.remove(), 2600);
   }
+  // block review: an unfinished block is never shown in review; its startBlock draws the block report instead
+  function brLocked(p){ try{ return !!(window.BlockReview && window.BlockReview.locked(p)); }catch(e){ return false; } }
   function goExamItem(b, q, m){
     if(b === m.block){ goToQuestionIndex(q); return; }
     try{ commitQuestionTime(); }catch(e){} try{ persistBlockProgress(); }catch(e){}
+    if(brLocked(b)){ startBlock(b); return; }
     if(typeof activeSession !== 'undefined' && activeSession) activeSession.currentBlockPointer = b;
     startBlock(b); goToQuestionIndex(q);
   }
@@ -5216,6 +5228,7 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
     try{
       const p = blockPointer + d; if(!reviewMode || p < 0 || p >= activeBlocks.length) return;
       try{ commitQuestionTime(); persistBlockProgress(); }catch(e){}
+      if(brLocked(p)){ startBlock(p); return; }
       startBlock(p);
       if(state.current !== 0) goToQuestionIndex(0);
     }catch(e){ console.warn('ThunderUI block navigation failed', e); }
@@ -5658,7 +5671,7 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
     const base = startBlock;
     const wrapped = function(ptr){
       let fwd = false;
-      try{ fwd = !!reviewMode && Number(ptr) === blockPointer + 1 && !!byId('examScreen') && !byId('examScreen').classList.contains('hidden'); }catch(e){}
+      try{ fwd = !!reviewMode && Number(ptr) === blockPointer + 1 && !!byId('examScreen') && !byId('examScreen').classList.contains('hidden') && !brLocked(Number(ptr)); }catch(e){}
       const r = base.apply(this, arguments);
       try{ if(fwd && state.current !== 0 && questions.length) goToQuestionIndex(0); }catch(e){ console.warn('ThunderUI review block start failed', e); }
       return r;
