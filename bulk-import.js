@@ -47,12 +47,17 @@
         assets.push({path:dest,blob:await item.entry.async('blob')});
         for(const key of [item.path,'./'+item.path,'assets/'+rel,'./assets/'+rel,name+'/assets/'+rel,'DATA/assets/'+id+'/'+rel,'DATA/assets/'+rel])refs.set(key,'DATA/'+dest);
       }
-      function reference(v){return refs.get(v) || refs.get(v.replace(/^\.\//,'')) || v;}
+      // A builder may name the folder differently (EM-04 inside C-EM-04): DATA/assets/<any folder>/<file> means this form's own copy when it ships that file.
+      function reference(v){
+        const p=v.replace(/^\.\//,''),hit=refs.get(v)||refs.get(p);if(hit)return hit;
+        const other=/^DATA\/assets\/[^/]+\/(.+)$/.exec(p);
+        return other&&refs.get('DATA/assets/'+other[1])||v;
+      }
       function rewrite(v){
         if(Array.isArray(v))return v.map(rewrite);
         if(v && typeof v==='object'){for(const k of Object.keys(v))v[k]=rewrite(v[k]);return v;}
         if(typeof v!=='string' || /^(data:|blob:|https?:)/i.test(v))return v;
-        if(refs.has(v))return reference(v);
+        const own=reference(v);if(own!==v)return own;
         return v.replace(/((?:src|href|poster)\s*=\s*["'])([^"']+)(["'])/gi,(_,a,b,c)=>a+reference(b)+c);
       }
       bank=rewrite(bank);bank.title=bank.title||name;bank.librarySlotId=id;
