@@ -8,7 +8,7 @@
   if(window.ThunderUI) return;
   const IPAD = window.__STEP_SIM_STORAGE_PROFILE === 'ipad-browser-library-primary';
   // ThunderUSMLE release number, shown in Settings › About of both apps. tools/release.mjs (iPad) sets it on every release.
-  const TU_RELEASE = 85;
+  const TU_RELEASE = 86;
   const ACCENTS = {
     crimson:{label:'Crimson', brand:'#A2283A', deep:'#6E1424'},
     blue:{label:'Blue', brand:'#2F5BD3', deep:'#1C3A93'},
@@ -52,6 +52,8 @@
   /* ---------- styles ---------- */
   const H = ':root[data-tu] body #menu'; // prefix that outranks the legacy menu rules
   const STYLES = `
+/* pictures inside question or explanation text fit their column and the screen (never enlarged); a click opens the viewer */
+:root:not(#tup0):not(#tup1):not(#tup2):not(#tup3) #examScreen #workspace :is(#stem,.lset-intro,.lset-passage,.lset-stem,.qbank-body) img:not(.exhibit-img img,.exp-image-box img,[class*="thumb"],[class*="tun-"] img){display:block!important;box-sizing:border-box!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:min(50vh,440px)!important;object-fit:contain!important;margin:10px 0!important;cursor:zoom-in!important}
 :root[data-tu-accent="crimson"]{--tu-brand:#A2283A;--tu-brand-deep:#6E1424;--tu-lp:#A2283A;--tu-lonp:#FFFFFF;--tu-lpc:#FFDADC;--tu-lonpc:#40000D;--tu-dp:#FFB2B9;--tu-donp:#67001A;--tu-dpc:#85152A;--tu-donpc:#FFDADC}
 :root[data-tu-accent="blue"]{--tu-brand:#2F5BD3;--tu-brand-deep:#1C3A93;--tu-lp:#2F5BD3;--tu-lonp:#FFFFFF;--tu-lpc:#DCE4FF;--tu-lonpc:#0F2A78;--tu-dp:#B3C5FF;--tu-donp:#0F2A78;--tu-dpc:#273F94;--tu-donpc:#DCE4FF}
 :root[data-tu-accent="teal"]{--tu-brand:#00676C;--tu-brand-deep:#00403F;--tu-lp:#00676C;--tu-lonp:#FFFFFF;--tu-lpc:#C6ECEE;--tu-lonpc:#002022;--tu-dp:#80D4D9;--tu-donp:#003739;--tu-dpc:#00494D;--tu-donpc:#C6ECEE}
@@ -1337,12 +1339,12 @@ ${W} .question-main>*{flex:1 1 100%;min-width:0;margin-left:0!important;margin-r
 ${W} .question-main>.mark-line{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;margin:0!important;padding:0!important}
 ${W} .question-main>.stem-answer-spacer,${W} .question-main>.locked-banner{display:none!important}
 ${W} #stem{background:var(--tu-surface)!important;color:var(--tu-on)!important;border:1px solid var(--tu-line2)!important;border-radius:22px!important;padding:22px 24px!important;box-shadow:var(--tu-shadow)!important;line-height:1.65!important;margin:0!important;max-width:none!important;width:auto!important;font-family:var(--tu-font)!important}
-${W} #stem :is(table){background:var(--tu-s1)!important;border-radius:14px!important;border-collapse:separate!important;color:var(--tu-on)!important}
-${W} #stem :is(td,th){background:transparent!important;color:inherit!important}
-${W} #stem,${W} #stem :is(p,li,ul,ol,div,span,b,i,u,em,strong,td,th,tr,table,a,sub,sup){color:var(--tu-on)!important}
-${W} #stem :is(td,th,table){border-color:var(--tu-line)!important}
-${W} :is(#stem,.qbank-body) .v15-highlight,${W} :is(#stem,.qbank-body) .v15-highlight *{color:#161A25!important}
-${W} #stem :is(img,table,svg){max-width:100%!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart)) :is(table){background:var(--tu-s1)!important;border-radius:14px!important;border-collapse:separate!important;color:var(--tu-on)!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart)) :is(td,th){background:transparent!important;color:inherit!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart)),${W} :is(#stem,.lset-intro:has(.patient-chart)) :is(p,li,ul,ol,div,span,b,i,u,em,strong,td,th,tr,table,a,sub,sup){color:var(--tu-on)!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart)) :is(td,th,table){border-color:var(--tu-line)!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) .v15-highlight,${W} :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) .v15-highlight *{color:#161A25!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart)) :is(img,table,svg){max-width:100%!important}
 ${W} #stem *{min-width:0!important}
 /* Modern: imported-bank "Show Hint" disclosure (native details; pill summary, tinted callout when open) */
 ${W} #stem details.question-hint{display:block!important;margin:1.25em 0 0!important;padding:0!important;border:0!important;background:none!important}
@@ -1502,12 +1504,12 @@ ${X}[data-tux-nostrike] #workspace .answers .tux-strike{display:none!important}
 /* Reverse Color was the legacy invert filter (it turned highlights blue); Modern draws its dark palette instead */
 ${X}.reverse,${X}.reverse :is(img,svg){filter:none!important}
 /* highlights: soft amber, readable in both themes */
-${W} :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark){background:#fde68a!important;color:#1f2430!important;border:0!important;border-radius:3px!important;box-shadow:none!important;padding:0 1px!important}
-${W} :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark) *{color:#1f2430!important}
-${W} :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id]):hover{background:#fcd34d!important}
-${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark){background:rgba(250,204,21,.24)!important;color:#fff3c4!important;box-shadow:inset 0 -2px 0 rgba(250,204,21,.75)!important}
-${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark) *{color:#fff3c4!important}
-${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.qbank-body) :is(.v15-highlight,[data-v15-highlight-id]):hover{background:rgba(250,204,21,.36)!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark){background:#fde68a!important;color:#1f2430!important;border:0!important;border-radius:3px!important;box-shadow:none!important;padding:0 1px!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark) *{color:#1f2430!important}
+${W} :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id]):hover{background:#fcd34d!important}
+${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark){background:rgba(250,204,21,.24)!important;color:#fff3c4!important;box-shadow:inset 0 -2px 0 rgba(250,204,21,.75)!important}
+${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id],mark) *{color:#fff3c4!important}
+${X}:is(.exam-dark,.reverse) #workspace :is(#stem,.lset-intro:has(.patient-chart),.qbank-body) :is(.v15-highlight,[data-v15-highlight-id]):hover{background:rgba(250,204,21,.36)!important}
 /* tablets in portrait: navigator narrows */
 @media (max-width:1099px) and (min-width:760px) and (min-height:521px){
 ${X} .tux-nav{width:184px;padding:12px}
@@ -4349,24 +4351,24 @@ ${P} #workspace .stem-answer-spacer{display:none!important}
 :root[data-tun][data-tun-narrow]:not(#tun0):not(#tun1) body #examScreen #workspace :is(#stem,.answers){max-width:100%!important}
 /* stem content: the reference's item rules, with the NBME chart layout (a blank line before each section heading,
    "•" bullets without indent, centred borderless tables) */
-${P} #stem :where(div,p,ul,ol,li,b,u,i,em,strong,span,table,thead,tbody,tr,th,td,br,sub,sup){margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;color:inherit!important;letter-spacing:normal!important;text-transform:none!important;min-height:0!important;border-radius:0!important;text-underline-offset:auto!important}
-${P} #stem :is(div,p,ul,ol){display:block!important;width:auto!important;max-width:none!important}
-${P} #stem :where(b,strong,u,i,em,span,sub,sup){display:inline!important;float:none!important;position:static!important}
-${P} #stem :where(div,p,li,b,strong,u,i,em,span)::before{content:none}
-${P} #stem :is(b,strong,th,.chart-heading){font-weight:700!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :where(div,p,ul,ol,li,b,u,i,em,strong,span,table,thead,tbody,tr,th,td,br,sub,sup){margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;color:inherit!important;letter-spacing:normal!important;text-transform:none!important;min-height:0!important;border-radius:0!important;text-underline-offset:auto!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(div,p,ul,ol){display:block!important;width:auto!important;max-width:none!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :where(b,strong,u,i,em,span,sub,sup){display:inline!important;float:none!important;position:static!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :where(div,p,li,b,strong,u,i,em,span)::before{content:none}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(b,strong,th,.chart-heading){font-weight:700!important}
 /* the old HOPI layers underline the headings and the "Question:" label themselves, on top of the item's own <u> (a
    second, thinner line); in NBME the underline comes from the markup, as in the reference. A heading without a <u>
    keeps one plain underline */
-${P} #stem :is(.chart-heading,.chart-main-heading,.chart-subheading,.chart-label,.chart-question,[class*="hopi-"]){text-decoration:none!important}
-${P} #stem :is(.chart-heading,.chart-main-heading):not(:has(u)){text-decoration:underline!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(.chart-heading,.chart-main-heading,.chart-subheading,.chart-label,.chart-question,[class*="hopi-"]){text-decoration:none!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(.chart-heading,.chart-main-heading):not(:has(u)){text-decoration:underline!important}
 /* a later HOPI layer rewrites the item's <u><b>Question:</b></u> as a plain .hopi-question-label span: bold and
    underlined like the original markup */
-${P} #stem .hopi-question-label:not(u *){font-weight:700!important;text-decoration:underline!important}
-${P} #stem .chart-heading:not(:first-child),${P} #stem :is(ul,div,p)+.chart-question{margin-top:22.4px!important}
-${P} #stem :is(ul,ol){list-style:none!important}
-${P} #stem li{display:block!important}
-${P} #stem .chart-list>li::before{content:"\\2022\\00a0"!important}
-${P} #stem li::marker{content:none}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .hopi-question-label:not(u *){font-weight:700!important;text-decoration:underline!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .chart-heading:not(:first-child),${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(ul,div,p)+.chart-question{margin-top:22.4px!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(ul,ol){list-style:none!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) li{display:block!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .chart-list>li::before{content:"\\2022\\00a0"!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) li::marker{content:none}
 ${P} :is(#stem,.lset-intro) table{display:table!important;box-sizing:border-box!important;margin:16px auto!important;padding:0!important;border-collapse:collapse!important;width:auto;min-width:0!important;max-width:none!important}
 ${P} :is(#stem,.lset-intro) thead{display:table-header-group!important}${P} :is(#stem,.lset-intro) tbody{display:table-row-group!important}${P} :is(#stem,.lset-intro) tr{display:table-row!important}
 /* cells: v2's .stem td rules (content-box, 2px .5em 1px 2px); the legacy lab-table min-widths (360 / 220 / 120 px) no
@@ -4374,9 +4376,9 @@ ${P} :is(#stem,.lset-intro) thead{display:table-header-group!important}${P} :is(
    (style="width:717px", text-align:center) apply, as in the reference */
 ${P} :is(#stem,.lset-intro) :is(td,th){display:table-cell!important;box-sizing:content-box!important;padding:2px .5em 1px 2px!important;white-space:normal!important;min-width:max-content!important;max-width:none!important}
 ${P} :is(#stem,.lset-intro) :where(td,th){text-align:left;vertical-align:top}
-${P} #stem .stem-vitals-table :is(td,th){text-align:center!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .stem-vitals-table :is(td,th){text-align:center!important}
 /* v3 (patient-chart-Q1): centred cells never wrap */
-${P} #stem table[align=center] td[style*="text-align:center"],${P} #stem .stem-vitals-table :is(td,th){white-space:nowrap!important}
+${P} #stem table[align=center] td[style*="text-align:center"],${P} :is(#stem,.lset-intro:has(.patient-chart)) .stem-vitals-table :is(td,th){white-space:nowrap!important}
 /* NBME-style stems: v2's rules for centred and left tables */
 ${P} #stem table[align=center]{margin:1em auto!important}
 ${P} #stem table[align=center] td{width:fit-content!important}
@@ -4396,12 +4398,12 @@ ${P} #workspace .stem-warning .sw-n{font-weight:700!important;font-family:Arial,
 ${PD} #workspace .stem-warning{background:#1a2733!important;border-color:#fff!important;color:#fff!important}
 /* v3: "Medications:" + its list = the sample's <table align=left> block: 21 px padding above and below, cells 2 / 1 px,
    so the label is 23 px lower and 2 px in, the list 3 px under it, and the next subheading 22 px lower */
-${P} #stem .chart-subheading[data-tun-med]{margin-top:23px!important;padding-left:2px!important}
-${P} #stem .chart-list[data-tun-med]{margin-top:3px!important;margin-bottom:22px!important;padding-left:2px!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .chart-subheading[data-tun-med]{margin-top:23px!important;padding-left:2px!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) .chart-list[data-tun-med]{margin-top:3px!important;margin-bottom:22px!important;padding-left:2px!important}
 ${P} :is(#stem,.lset-intro) table tr:hover:not(.tun0){background:#d7dced!important}
 /* v3: sub/sup 75 % and shifted by .5em from the baseline (no UA vertical-align sub/super) */
-${P} #stem :is(sub,sup){font-size:75%!important;line-height:0!important;vertical-align:baseline!important;position:relative!important}
-${P} #stem sub{bottom:-.5em!important}${P} #stem sup{top:-.5em!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) :is(sub,sup){font-size:75%!important;line-height:0!important;vertical-align:baseline!important;position:relative!important}
+${P} :is(#stem,.lset-intro:has(.patient-chart)) sub{bottom:-.5em!important}${P} :is(#stem,.lset-intro:has(.patient-chart)) sup{top:-.5em!important}
 ${P} #stem u{text-decoration:underline!important}
 /* NBME: imported-bank "Show Hint" disclosure (native details; pill summary, tinted callout when open) */
 ${P} #workspace #stem details.question-hint{display:block!important;margin:1.25em 0 0!important;padding:0!important;border:0!important;background:none!important}
@@ -5311,7 +5313,7 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
     nbExhibit(ws);
     // N-16 import: some patient charts name their parts chart-subhead / chart-vitals and use bare <ul> lists. They get the
     // reference's classes (chart-subheading, stem-vitals-table, chart-list) so the calibration below applies; text untouched
-    ws.querySelectorAll('#stem .patient-chart').forEach(c => {
+    ws.querySelectorAll(':is(#stem,.lset-intro) .patient-chart').forEach(c => {
       if(!c.querySelector('.chart-subhead, table.chart-vitals')) return;
       // only the parts still missing the class: the exam screen's observer also watches class changes, so a blind add would loop
       c.querySelectorAll('.chart-subhead:not(.chart-subheading)').forEach(h => h.classList.add('chart-subheading'));
@@ -5320,7 +5322,7 @@ ${NW} .review-panel .review-card .goq{margin:3px 0!important;padding:2px 8px!imp
     });
     // v3 (patient-chart-Q1): the sample draws "Medications:" and its list as a left-aligned table block, with its own
     // gaps; ours is a plain subheading + list, so the pair gets a hook for the CSS (attributes only, the text is untouched)
-    ws.querySelectorAll('#stem .chart-subheading').forEach(h => {
+    ws.querySelectorAll(':is(#stem,.lset-intro) .chart-subheading').forEach(h => {
       const med = /^medications\s*[:：]?$/i.test(h.textContent.replace(/\s+/g, ' ').trim()), l = h.nextElementSibling;
       setAttrIf(h, 'data-tun-med', med ? '' : null);
       setAttrIf(l && l.classList.contains('chart-list') ? l : null, 'data-tun-med', med ? '' : null);

@@ -6,15 +6,15 @@
 <!-- ThunderUSMLE: keep the page hidden until the UI layer has drawn its first view, so the old UI never flashes on open (20 s fallback; thunder-ui caps at 8 s) -->
 <style id="tuCloak">html:not([data-tu-ready]){background:#F6F7FB}html.tu-cloak-dark:not([data-tu-ready]){background:#0E1118}html:not([data-tu-ready]) body{visibility:hidden!important}html:not([data-tu-ready])::after{content:'';position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:16px;background:#A2283A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13.2 2 5 13.4h5.6L9.8 22 19 10.2h-5.7z'/%3E%3C/svg%3E") center/60% no-repeat;animation:tuPulse 1.4s ease-in-out infinite}@keyframes tuPulse{50%{opacity:.55}}</style>
 <script>(function(){var r=document.documentElement;try{var d=localStorage.getItem('ThunderUSMLE.themeMode')==='system'?!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):localStorage.getItem('step-simulator-ipad-menu-theme')==='dark';if(d)r.classList.add('tu-cloak-dark');}catch(e){}setTimeout(function(){if(!r.hasAttribute('data-tu-ready'))r.setAttribute('data-tu-ready','timeout');},20000);})();</script>
-<script src="./score-privacy.js?v=85"></script>
+<script src="./score-privacy.js?v=86"></script>
 <title>ThunderUSMLE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#A2283A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ThunderUSMLE">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=85">
-<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=85">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=86">
+<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=86">
 <!-- iPad launch screens: solid theme colour (matches #tuCloak) so there is no white/blue flash before the first paint -->
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2048x2732.png" media="(prefers-color-scheme: light) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/light-2732x2048.png" media="(prefers-color-scheme: light) and (device-width: 1366px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
@@ -53,10 +53,10 @@
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-1536x2048.png" media="(prefers-color-scheme: dark) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="./icons/splash/dark-2048x1536.png" media="(prefers-color-scheme: dark) and (device-width: 1024px) and (device-height: 768px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 <!-- exam-simulator2 cloud auth loads early so the OAuth callback fragment is captured and removed before simulator initialization. -->
-<script src="./js/sync-config.js?v=85"></script>
-<script src="./js/form-updates-core.js?v=85"></script>
-<script src="./js/form-update-store.js?v=85"></script>
-<script src="./js/google-auth.js?v=85"></script>
+<script src="./js/sync-config.js?v=86"></script>
+<script src="./js/form-updates-core.js?v=86"></script>
+<script src="./js/form-update-store.js?v=86"></script>
+<script src="./js/google-auth.js?v=86"></script>
 
 <style>
 :root{
@@ -522,7 +522,7 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
   <div class="modern-menu">
     <aside class="modern-sidebar">
       <div class="brand-block">
-        <div class="brand-mark"><img src="./icons/icon-192.png?v=85" alt="STEP Simulator" /></div>
+        <div class="brand-mark"><img src="./icons/icon-192.png?v=86" alt="STEP Simulator" /></div>
         <div>
           <div class="menu-title">Step Exam Simulator</div>
           <div class="menu-subtitle">by Bladelord</div>
@@ -673,10 +673,10 @@ mark[data-v14-highlight-id]{cursor:pointer;-webkit-tap-highlight-color:transpare
 <div id="overviewRoot" class="hidden"></div>
 <div id="modalRoot" class="hidden"></div>
 
-<script src="jszip.min.js?v=85"></script>
-<script src="./qbank-builtin-tags.js?v=85"></script>
-<script src="./js/qid-migration.js?v=85"></script>
-<script src="./qbanks-core.js?v=85"></script>
+<script src="jszip.min.js?v=86"></script>
+<script src="./qbank-builtin-tags.js?v=86"></script>
+<script src="./js/qid-migration.js?v=86"></script>
+<script src="./qbanks-core.js?v=86"></script>
 <script>
 
 
@@ -2561,16 +2561,21 @@ document.addEventListener('click', function(e){
     const key=cleanAssetKey(value); if(assetMap[key]) return assetMap[key]; if(assetMap[key.replace(/^assets\//,'')]) return assetMap[key.replace(/^assets\//,'')]; const base=key.split('/').pop(); const hit=assetMap['__base__/'+base]; return hit && hit!=='__ambiguous__' ? hit : null;
   }
   function rewriteBankAssetRefs(bank, assetMap){
-    const pairs=Object.entries(assetMap||{}).filter(([k,v])=>v && v!=='__ambiguous__' && !k.startsWith('__base__/')).sort((a,b)=>b[0].length-a[0].length);
+    // Each path in the text is replaced once, as a whole: DATA/assets/<any folder>/<file> must not become DATA/assets/<id>/DATA/assets/<id>/<file>.
+    function resolveRef(v){
+      const key=cleanAssetKey(v), rest=key.replace(/^DATA\//,'').replace(/^assets\/[^\/]+\//,'');
+      return lookupAssetMap(assetMap,key)||(rest!==key?lookupAssetMap(assetMap,rest):null);
+    }
+    const names=new Set();
+    Object.entries(assetMap||{}).forEach(([k,v])=>{ if(!v || v==='__ambiguous__' || k.startsWith('__base__/')) return; names.add(k); names.add(k.split('/').pop()); });
+    const alts=[...names].filter(Boolean).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    const pathRx=alts.length?new RegExp('(^|[^A-Za-z0-9_./:%-])((?:[a-z][a-z0-9+.-]*:)?/{0,2}(?:[A-Za-z0-9_.%-]+/)*(?:'+alts.join('|')+'))(?![A-Za-z0-9_-])','gi'):null;
     function walk(v){
       if(typeof v==='string'){
         if(/^data:image\//i.test(v) || /^blob:/i.test(v) || /^https?:/i.test(v)) return v;
-        const exact=lookupAssetMap(assetMap, v); if(exact) return 'DATA/'+exact;
-        let out=v;
-        if(/assets\//i.test(out) || /src=/i.test(out)){
-          for(const [k,dest] of pairs){ if(k && out.includes(k)) out=out.split(k).join('DATA/'+dest); }
-        }
-        return out;
+        const exact=resolveRef(v); if(exact) return 'DATA/'+exact;
+        if(!pathRx || !(/assets\//i.test(v) || /src=/i.test(v))) return v;
+        return v.replace(pathRx,(m,pre,ref)=>{ if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) return m; const hit=resolveRef(ref); return hit?pre+'DATA/'+hit:m; });
       }
       if(Array.isArray(v)) return v.map(walk);
       if(v && typeof v==='object'){ Object.keys(v).forEach(k=>{ v[k]=walk(v[k]); }); return v; }
@@ -2724,6 +2729,40 @@ document.addEventListener('click', function(e){
       return src.startsWith('DATA/') ? src : ('DATA/'+src.replace(/^DATA\//,''));
     }
   }
+  const INLINE_ASSET_RX=/(\s(?:src|href|poster)\s*=\s*)(["'])((?:\.\/)?(?:DATA\/)?assets\/[^"'<>]+)\2/gi;
+  async function hydrateInlineAssets(html, formId){
+    const urls=new Map();
+    for(const m of html.matchAll(INLINE_ASSET_RX)){
+      if(urls.has(m[3])) continue;
+      const ref=m[3].replace(/&amp;/g,'&'), flat=formId && /^(?:\.\/)?(?:DATA\/)?assets\/([^\/]+)$/.exec(ref);
+      urls.set(m[3], await getDataAssetObjectUrl(flat ? 'DATA/assets/'+formId+'/'+flat[1] : ref));
+    }
+    return html.replace(INLINE_ASSET_RX,(all,attr,quote,ref)=>{ const url=urls.get(ref); return /^blob:/.test(url||'') ? attr+quote+url+quote : all; });
+  }
+  /* Question pictures live in the Exhibit only: a picture written into the stem / shared vignette / abstract leaves the text. One the
+     question's Exhibit lacks (items 2+ of a linked set) is added to it first. Only empty wrappers go, so highlight offsets stay the same. */
+  function moveStemPicturesToExhibit(bank){
+    const srcOf=x=>x && typeof x==='object' ? (x.src||x.image||x.url||'') : String(x||'');
+    (bank&&bank.blocks||[]).forEach(b=>(b&&b.questions||[]).forEach(q=>{
+      if(!q || typeof q!=='object') return;
+      const list=(Array.isArray(q.exhibits)?q.exhibits:q.exhibits?[q.exhibits]:[]).slice(), had=list.length;
+      const first=getQuestionImage(q), have=new Set([first,...list.map(srcOf)].filter(Boolean)), extra=[];
+      ['sharedStimulusHtml','abstractStimulusHtml','stemHtml'].forEach(k=>{
+        const html=q[k]; if(typeof html!=='string' || !/<img\b[^>]*blob:/i.test(html)) return;
+        const t=document.createElement('template'); t.innerHTML=html;
+        t.content.querySelectorAll('img[src^="blob:"]').forEach(im=>{
+          const src=im.getAttribute('src'); if(!have.has(src)){ have.add(src); extra.push(src); }
+          let el=im; while(el.parentElement && /^(P|DIV|FIGURE|A|SPAN|CENTER)$/.test(el.parentElement.tagName) && el.parentElement.children.length===1 && el.parentElement.textContent==='') el=el.parentElement;
+          el.remove();
+        });
+        q[k]=t.innerHTML;
+      });
+      if(!extra.length) return;
+      if(!first && !had) q.image=extra[0];
+      if(had || first || extra.length>1) q.exhibits=(had?list:first?[first]:[]).concat(extra);
+    }));
+    return bank;
+  }
   async function hydrateAssetUrlsInBank(bank, formId){
     async function walk(v){
       if(typeof v==='string'){
@@ -2731,7 +2770,8 @@ document.addEventListener('click', function(e){
         // a builder form names its files DATA/assets/<file>; they live in this form's folder, assets/<form id>/<file>
         const flat=formId && /^(?:\.\/)?(?:DATA\/)?assets\/([^\/]+)$/.exec(v);
         if(flat){ const url=await getDataAssetObjectUrl('DATA/assets/'+formId+'/'+flat[1]); return /^blob:/.test(url) ? url : v; }
-        return v;
+        // pictures inside HTML text (stem, shared intro, abstract, explanation): the path in src/href/poster gets its file too
+        return v.includes('assets/') && v.includes('<') ? await hydrateInlineAssets(v, formId) : v;
       }
       if(Array.isArray(v)){
         for(let i=0;i<v.length;i++) v[i]=await walk(v[i]);
@@ -2743,7 +2783,7 @@ document.addEventListener('click', function(e){
       }
       return v;
     }
-    return await walk(bank);
+    return moveStemPicturesToExhibit(await walk(bank));
   }
   function makeCatalogRecord(id, meta, bank, rawText, bankHash, sourceFiles, prev={}){
     const total=questionCountFromBank(bank);
@@ -9868,7 +9908,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
 /* v22.2/A22.2 terminal visual layer.
    Library bolding is scoped to menu/library only.
    Explanation heading bolding is scoped to explanation panels only.
-   HOPI/patient-chart formatting is scoped to #examScreen .stem .patient-chart only. */
+   HOPI/patient-chart formatting is scoped to #examScreen :is(.stem,.lset-intro) .patient-chart only. */
 #menu .menu-title,
 #menu .menu-title *,
 #menu .modern-hero h1,
@@ -9937,7 +9977,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
 }
 #examScreen .qbank-body[data-panel-mode="explanation"] .exp-section h3{font-size:16px!important;color:#111!important;}
 
-#examScreen .stem .patient-chart{
+#examScreen :is(.stem,.lset-intro) .patient-chart{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -9951,60 +9991,60 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   max-width:none!important;
   white-space:normal!important;
 }
-#examScreen .stem .patient-chart *,
-#examScreen .stem .patient-chart p,
-#examScreen .stem .patient-chart li,
-#examScreen .stem .patient-chart td,
-#examScreen .stem .patient-chart th{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-style:normal!important;}
-#examScreen .stem .patient-chart p{margin:0!important;padding:0!important;font-weight:400!important;}
-#examScreen .stem .patient-chart .chart-section,
-#examScreen .stem .patient-chart section{margin:0 0 16px 0!important;padding:0!important;}
-#examScreen .stem .patient-chart .chart-section + .chart-section,
-#examScreen .stem .patient-chart section + section{margin-top:14px!important;}
-#examScreen .stem .patient-chart h1,
-#examScreen .stem .patient-chart h2,
-#examScreen .stem .patient-chart h3,
-#examScreen .stem .patient-chart h4,
-#examScreen .stem .patient-chart h5,
-#examScreen .stem .patient-chart h6,
-#examScreen .stem .patient-chart .chart-heading,
-#examScreen .stem .patient-chart .chart-main-heading,
-#examScreen .stem .patient-chart .hopi-main-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart *,
+#examScreen :is(.stem,.lset-intro) .patient-chart p,
+#examScreen :is(.stem,.lset-intro) .patient-chart li,
+#examScreen :is(.stem,.lset-intro) .patient-chart td,
+#examScreen :is(.stem,.lset-intro) .patient-chart th{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-style:normal!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart p{margin:0!important;padding:0!important;font-weight:400!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-section,
+#examScreen :is(.stem,.lset-intro) .patient-chart section{margin:0 0 16px 0!important;padding:0!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-section + .chart-section,
+#examScreen :is(.stem,.lset-intro) .patient-chart section + section{margin-top:14px!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart h1,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading{
   font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:700!important;text-decoration:underline!important;margin:14px 0 8px 0!important;padding:0!important;color:#111!important;background:transparent!important;border:0!important;
 }
-#examScreen .stem .patient-chart h1:first-child,
-#examScreen .stem .patient-chart h2:first-child,
-#examScreen .stem .patient-chart h3:first-child,
-#examScreen .stem .patient-chart h4:first-child,
-#examScreen .stem .patient-chart h5:first-child,
-#examScreen .stem .patient-chart h6:first-child,
-#examScreen .stem .patient-chart .chart-heading:first-child,
-#examScreen .stem .patient-chart .chart-main-heading:first-child,
-#examScreen .stem .patient-chart .hopi-main-heading:first-child{margin-top:0!important;}
-#examScreen .stem .patient-chart .chart-subheading,
-#examScreen .stem .patient-chart .chart-label,
-#examScreen .stem .patient-chart .hopi-subheading,
-#examScreen .stem .patient-chart b,
-#examScreen .stem .patient-chart strong{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:700!important;text-decoration:none!important;color:#111!important;background:transparent!important;}
-#examScreen .stem .patient-chart .hopi-question-line,
-#examScreen .stem .patient-chart h1.hopi-question-line,
-#examScreen .stem .patient-chart h2.hopi-question-line,
-#examScreen .stem .patient-chart h3.hopi-question-line,
-#examScreen .stem .patient-chart h4.hopi-question-line,
-#examScreen .stem .patient-chart h5.hopi-question-line,
-#examScreen .stem .patient-chart h6.hopi-question-line{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:400!important;text-decoration:none!important;margin:14px 0 8px 0!important;padding:0!important;color:#111!important;background:transparent!important;border:0!important;}
-#examScreen .stem .patient-chart .hopi-main-heading-inline,
-#examScreen .stem .patient-chart .hopi-question-label{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:700!important;text-decoration:underline!important;color:#111!important;background:transparent!important;}
-#examScreen .stem .patient-chart ul,
-#examScreen .stem .patient-chart ol{margin:0 0 8px 22px!important;padding:0!important;font-weight:400!important;}
-#examScreen .stem .patient-chart li{margin:0!important;padding:0!important;font-weight:400!important;}
-#examScreen .stem .patient-chart table,
-#examScreen .stem .patient-chart .vitals-table,
-#examScreen .stem .patient-chart .stem-lab-table,
-#examScreen .stem .patient-chart .stem-study-table{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:400!important;border-collapse:collapse!important;margin:8px 0 12px 0!important;width:auto!important;max-width:100%!important;background:#fff!important;}
-#examScreen .stem .patient-chart th,
-#examScreen .stem .patient-chart td{font-weight:400!important;padding:4px 8px!important;border:1px solid #bfcbd3!important;vertical-align:top!important;}
-#examScreen .stem .patient-chart th{font-weight:700!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart h1:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-heading:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-main-heading:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading:first-child{margin-top:0!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart b,
+#examScreen :is(.stem,.lset-intro) .patient-chart strong{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:700!important;text-decoration:none!important;color:#111!important;background:transparent!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h1.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6.hopi-question-line{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:400!important;text-decoration:none!important;margin:14px 0 8px 0!important;padding:0!important;color:#111!important;background:transparent!important;border:0!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading-inline,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-label{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:700!important;text-decoration:underline!important;color:#111!important;background:transparent!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart ul,
+#examScreen :is(.stem,.lset-intro) .patient-chart ol{margin:0 0 8px 22px!important;padding:0!important;font-weight:400!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart li{margin:0!important;padding:0!important;font-weight:400!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-lab-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table{font-family:inherit!important;font-size:16px!important;line-height:1.4!important;font-weight:400!important;border-collapse:collapse!important;margin:8px 0 12px 0!important;width:auto!important;max-width:100%!important;background:#fff!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart th,
+#examScreen :is(.stem,.lset-intro) .patient-chart td{font-weight:400!important;padding:4px 8px!important;border:1px solid #bfcbd3!important;vertical-align:top!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart th{font-weight:700!important;}
 </style>
 <script id="v22-2-hopi-normalizer-js">
 (function(){
@@ -10023,7 +10063,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   }
   function normalizePatientChartsV222(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         chart.classList.add('patient-chart-v222');
         Array.prototype.slice.call(chart.querySelectorAll('h1,h2,h3,h4,h5,h6,.chart-heading,.chart-main-heading')).forEach(function(el){var n=norm(el.textContent); if(/^question\s*:/i.test((el.textContent||'').trim())) wrapQuestionLabel(el); if(MAIN_HEADINGS[n] || /^question\s*:/i.test((el.textContent||'').trim())) el.classList.add('hopi-main-heading');});
         Array.prototype.slice.call(chart.querySelectorAll('.chart-subheading,.chart-label,b,strong')).forEach(function(el){var n=norm(el.textContent); if(SUBHEADINGS[n] || Object.keys(SUBHEADINGS).some(function(k){return n.indexOf(k)===0;})) el.classList.add('hopi-subheading'); if(/^question\s*:/i.test((el.textContent||'').trim())) wrapQuestionLabel(el);});
@@ -10084,8 +10124,8 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
 }
 
 /* Patient-chart/HOPI stem scope only. Normal stems and explanations are excluded. */
-#examScreen .stem .patient-chart,
-#examScreen .stem .patient-chart *{
+#examScreen :is(.stem,.lset-intro) .patient-chart,
+#examScreen :is(.stem,.lset-intro) .patient-chart *{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10094,7 +10134,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   background:transparent!important;
   box-shadow:none!important;
 }
-#examScreen .stem .patient-chart{
+#examScreen :is(.stem,.lset-intro) .patient-chart{
   font-weight:400!important;
   border:0!important;
   padding:0!important;
@@ -10102,42 +10142,42 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   max-width:none!important;
   white-space:normal!important;
 }
-#examScreen .stem .patient-chart p,
-#examScreen .stem .patient-chart div,
-#examScreen .stem .patient-chart span,
-#examScreen .stem .patient-chart li,
-#examScreen .stem .patient-chart td{
+#examScreen :is(.stem,.lset-intro) .patient-chart p,
+#examScreen :is(.stem,.lset-intro) .patient-chart div,
+#examScreen :is(.stem,.lset-intro) .patient-chart span,
+#examScreen :is(.stem,.lset-intro) .patient-chart li,
+#examScreen :is(.stem,.lset-intro) .patient-chart td{
   font-weight:400!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart b,
-#examScreen .stem .patient-chart strong,
-#examScreen .stem .patient-chart .chart-label,
-#examScreen .stem .patient-chart .chart-subheading{
+#examScreen :is(.stem,.lset-intro) .patient-chart b,
+#examScreen :is(.stem,.lset-intro) .patient-chart strong,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-subheading{
   font-weight:400!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart p{
+#examScreen :is(.stem,.lset-intro) .patient-chart p{
   margin:0!important;
   padding:0!important;
 }
-#examScreen .stem .patient-chart ul,
-#examScreen .stem .patient-chart ol{
+#examScreen :is(.stem,.lset-intro) .patient-chart ul,
+#examScreen :is(.stem,.lset-intro) .patient-chart ol{
   margin:0 0 8px 22px!important;
   padding:0!important;
   font-weight:400!important;
 }
-#examScreen .stem .patient-chart li{
+#examScreen :is(.stem,.lset-intro) .patient-chart li{
   margin:0!important;
   padding:0!important;
 }
 
 /* Classified HOPI subheadings: 700 weight, no underline. */
-#examScreen .stem .patient-chart .hopi-subheading,
-#examScreen .stem .patient-chart b.hopi-subheading,
-#examScreen .stem .patient-chart strong.hopi-subheading,
-#examScreen .stem .patient-chart .chart-label.hopi-subheading,
-#examScreen .stem .patient-chart .chart-subheading.hopi-subheading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart b.hopi-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart strong.hopi-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-label.hopi-subheading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-subheading.hopi-subheading{
   font-weight:700!important;
   text-decoration:none!important;
   display:inline!important;
@@ -10146,18 +10186,18 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
 }
 
 /* Classified HOPI main headings: 700 weight, underline, block, with empty-line spacing before each heading. */
-#examScreen .stem .patient-chart .hopi-main-heading,
-#examScreen .stem .patient-chart h1.hopi-main-heading,
-#examScreen .stem .patient-chart h2.hopi-main-heading,
-#examScreen .stem .patient-chart h3.hopi-main-heading,
-#examScreen .stem .patient-chart h4.hopi-main-heading,
-#examScreen .stem .patient-chart h5.hopi-main-heading,
-#examScreen .stem .patient-chart h6.hopi-main-heading,
-#examScreen .stem .patient-chart b.hopi-main-heading,
-#examScreen .stem .patient-chart strong.hopi-main-heading,
-#examScreen .stem .patient-chart .chart-label.hopi-main-heading,
-#examScreen .stem .patient-chart .chart-heading.hopi-main-heading,
-#examScreen .stem .patient-chart .chart-main-heading.hopi-main-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h1.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart b.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart strong.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-label.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-heading.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-main-heading.hopi-main-heading{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10173,27 +10213,27 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   background:transparent!important;
   border:0!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading.hopi-first-main-heading,
-#examScreen .stem .patient-chart .hopi-main-heading:first-child{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading.hopi-first-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading:first-child{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading:not(.hopi-first-main-heading):not(.hopi-question-label){
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading:not(.hopi-first-main-heading):not(.hopi-question-label){
   margin-top:18px!important;
 }
 
 /* Inline Question: label: underline only the label, not the full final question sentence. */
-#examScreen .stem .patient-chart .hopi-question-line{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line{
   font-weight:400!important;
   text-decoration:none!important;
   display:block!important;
   margin:18px 0 8px 0!important;
   padding:0!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line.hopi-first-main-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line.hopi-first-main-heading{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading-inline,
-#examScreen .stem .patient-chart .hopi-question-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading-inline,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-label{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10209,10 +10249,10 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   background:transparent!important;
 }
 
-#examScreen .stem .patient-chart table,
-#examScreen .stem .patient-chart .vitals-table,
-#examScreen .stem .patient-chart .stem-lab-table,
-#examScreen .stem .patient-chart .stem-study-table{
+#examScreen :is(.stem,.lset-intro) .patient-chart table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-lab-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table{
   font-family:inherit!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10223,13 +10263,13 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   max-width:100%!important;
   background:#fff!important;
 }
-#examScreen .stem .patient-chart th,
-#examScreen .stem .patient-chart td{
+#examScreen :is(.stem,.lset-intro) .patient-chart th,
+#examScreen :is(.stem,.lset-intro) .patient-chart td{
   padding:4px 8px!important;
   border:1px solid #bfcbd3!important;
   vertical-align:top!important;
 }
-#examScreen .stem .patient-chart th{
+#examScreen :is(.stem,.lset-intro) .patient-chart th{
   font-weight:700!important;
 }
 </style>
@@ -10248,7 +10288,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
     var want=new Array(passes.length), left=passes.length;
     for(var i=0;i<muts.length && left;i++){
       var t=muts[i].target; if(!t || !t.querySelector) continue;
-      var self=!!(t.matches && t.matches('#examScreen,.stem,.patient-chart'));
+      var self=!!(t.matches && t.matches('#examScreen,.stem,.lset-intro,.patient-chart'));
       var any=null, stem=null, rows=null; // lazily computed: chart anywhere / chart in exam stem / status rows
       for(var j=0;j<passes.length;j++){
         if(want[j]) continue;
@@ -10256,7 +10296,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
         if(!hit && k==='A'){ if(any===null) any=!!t.querySelector('.patient-chart'); hit=any; }
         else if(!hit){
           if(any===null) any=!!t.querySelector('.patient-chart');
-          if(stem===null) stem=any && !!t.querySelector('#examScreen .stem .patient-chart');
+          if(stem===null) stem=any && !!t.querySelector('#examScreen :is(.stem,.lset-intro) .patient-chart');
           hit=stem;
           if(!hit && k==='B'){ if(rows===null) rows=!!((t.matches && t.matches('#statusRows')) || t.querySelector('#statusRows')); hit=rows; }
         }
@@ -10380,7 +10420,7 @@ span[data-v15-highlight-id]:hover{outline:0!important;box-shadow:none!important;
   }
   function normalizePatientChartsV223(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         chart.classList.add('patient-chart-v223');
         var selector='h1,h2,h3,h4,h5,h6,.chart-heading,.chart-main-heading,.chart-label,.chart-subheading,b,strong,p,div,span';
         Array.prototype.slice.call(chart.querySelectorAll(selector)).forEach(function(el){
@@ -10427,8 +10467,8 @@ try{
 #examScreen .stem + .answers .choice-table-wrap:first-child{
   margin-top:24px!important;
 }
-#examScreen .stem .patient-chart .hopi-demographic-label,
-#examScreen .stem .patient-chart .hopi-subheading.hopi-demographic-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-demographic-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading.hopi-demographic-label{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10488,7 +10528,7 @@ try{
   }
   function normalizeDemographicsV224(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         Array.prototype.slice.call(chart.querySelectorAll('b,strong,span,.chart-label,.chart-subheading')).forEach(classifyExistingLabel);
         Array.prototype.slice.call(chart.querySelectorAll('p,div,li')).forEach(wrapInlineDemographicLabel);
       });
@@ -10683,15 +10723,15 @@ try{
 /* v22.10/A22.10: restore visible yellow highlights inside HOPI/patient-chart stems only.
    The HOPI typography layer uses broad patient-chart descendants; this terminal layer
    gives highlight spans/marks higher specificity without touching the highlight engine. */
-#examScreen .stem .patient-chart .v15-highlight,
-#examScreen .stem .patient-chart span.v15-highlight,
-#examScreen .stem .patient-chart span[data-v15-highlight-id],
-#examScreen .stem .patient-chart [data-v15-highlight-id],
-#examScreen .stem .patient-chart mark,
-#examScreen .stem .patient-chart mark[data-v5-highlight],
-#examScreen .stem .patient-chart mark[data-v7-exp-highlight],
-#examScreen .stem .patient-chart mark[data-v14-highlight-id],
-#examScreen .stem .patient-chart mark[data-v14-highlight]{
+#examScreen :is(.stem,.lset-intro) .patient-chart .v15-highlight,
+#examScreen :is(.stem,.lset-intro) .patient-chart span.v15-highlight,
+#examScreen :is(.stem,.lset-intro) .patient-chart span[data-v15-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart [data-v15-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark,
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v5-highlight],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v7-exp-highlight],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v14-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v14-highlight]{
   background:#FFFF00!important;
   background-color:#FFFF00!important;
   border:0!important;
@@ -10703,9 +10743,9 @@ try{
   box-decoration-break:clone!important;
   -webkit-box-decoration-break:clone!important;
 }
-#examScreen .stem .patient-chart .v15-highlight:hover,
-#examScreen .stem .patient-chart span[data-v15-highlight-id]:hover,
-#examScreen .stem .patient-chart mark:hover{
+#examScreen :is(.stem,.lset-intro) .patient-chart .v15-highlight:hover,
+#examScreen :is(.stem,.lset-intro) .patient-chart span[data-v15-highlight-id]:hover,
+#examScreen :is(.stem,.lset-intro) .patient-chart mark:hover{
   background:#FFFF00!important;
   background-color:#FFFF00!important;
   outline:0!important;
@@ -10725,13 +10765,13 @@ try{
 <style id="v22-11-hopi-subheading-layout-css">
 /* v22.11/A22.11: HOPI clinical subheadings start on their own line with a vertical gap.
    Demographic labels stay inline. Scoped to HOPI patient-chart stems only. */
-#examScreen .stem .patient-chart .hopi-subheading-block,
-#examScreen .stem .patient-chart .hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
-#examScreen .stem .patient-chart b.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
-#examScreen .stem .patient-chart strong.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
-#examScreen .stem .patient-chart span.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
-#examScreen .stem .patient-chart .chart-label.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
-#examScreen .stem .patient-chart .chart-subheading.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline){
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading-block,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
+#examScreen :is(.stem,.lset-intro) .patient-chart b.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
+#examScreen :is(.stem,.lset-intro) .patient-chart strong.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
+#examScreen :is(.stem,.lset-intro) .patient-chart span.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-label.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline),
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-subheading.hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline){
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10742,16 +10782,16 @@ try{
   padding:0!important;
   color:#111!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading + .hopi-subheading-block,
-#examScreen .stem .patient-chart .hopi-main-heading + .hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline){
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading + .hopi-subheading-block,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading + .hopi-subheading:not(.hopi-demographic-label):not(.hopi-subheading-inline){
   margin-top:10px!important;
 }
-#examScreen .stem .patient-chart .hopi-subheading-inline,
-#examScreen .stem .patient-chart .hopi-demographic-label,
-#examScreen .stem .patient-chart .hopi-subheading.hopi-demographic-label,
-#examScreen .stem .patient-chart span.hopi-demographic-label,
-#examScreen .stem .patient-chart b.hopi-demographic-label,
-#examScreen .stem .patient-chart strong.hopi-demographic-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading-inline,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-demographic-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-subheading.hopi-demographic-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart span.hopi-demographic-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart b.hopi-demographic-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart strong.hopi-demographic-label{
   font-family:"Arial Unicode MS", Arial_for_NBME, Arial, Helvetica, "Lucida Sans Unicode", "Trebuchet MS", sans-serif!important;
   font-size:16px!important;
   line-height:1.4!important;
@@ -10763,15 +10803,15 @@ try{
   color:#111!important;
 }
 /* Preserve visible HOPI highlights after the new subheading layout layer. */
-#examScreen .stem .patient-chart .v15-highlight,
-#examScreen .stem .patient-chart span.v15-highlight,
-#examScreen .stem .patient-chart span[data-v15-highlight-id],
-#examScreen .stem .patient-chart [data-v15-highlight-id],
-#examScreen .stem .patient-chart mark,
-#examScreen .stem .patient-chart mark[data-v5-highlight],
-#examScreen .stem .patient-chart mark[data-v7-exp-highlight],
-#examScreen .stem .patient-chart mark[data-v14-highlight-id],
-#examScreen .stem .patient-chart mark[data-v14-highlight]{
+#examScreen :is(.stem,.lset-intro) .patient-chart .v15-highlight,
+#examScreen :is(.stem,.lset-intro) .patient-chart span.v15-highlight,
+#examScreen :is(.stem,.lset-intro) .patient-chart span[data-v15-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart [data-v15-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark,
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v5-highlight],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v7-exp-highlight],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v14-highlight-id],
+#examScreen :is(.stem,.lset-intro) .patient-chart mark[data-v14-highlight]{
   background:#FFFF00!important;
   background-color:#FFFF00!important;
   border:0!important;
@@ -10854,7 +10894,7 @@ try{
   }
   function normalizeHopiSubheadingLayoutV2211(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         Array.prototype.slice.call(chart.querySelectorAll('.hopi-subheading,b,strong,span,.chart-label,.chart-subheading')).forEach(classifyExistingSubheading);
         var walker = document.createTreeWalker(chart, NodeFilter.SHOW_TEXT, {
           acceptNode:function(node){
@@ -10903,72 +10943,72 @@ try{
 <style id="v22-12-hopi-line-spacing-and-status-key-css">
 /* v22.12/A22.12: HOPI line-level cleanup and status key removal.
    Scoped to patient-chart stems + status list only. */
-#examScreen .stem .patient-chart .chart-section,
-#examScreen .stem .patient-chart section{
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-section,
+#examScreen :is(.stem,.lset-intro) .patient-chart section{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .chart-section + .chart-section,
-#examScreen .stem .patient-chart section + section{
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-section + .chart-section,
+#examScreen :is(.stem,.lset-intro) .patient-chart section + section{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading,
-#examScreen .stem .patient-chart h1.hopi-main-heading,
-#examScreen .stem .patient-chart h2.hopi-main-heading,
-#examScreen .stem .patient-chart h3.hopi-main-heading,
-#examScreen .stem .patient-chart h4.hopi-main-heading,
-#examScreen .stem .patient-chart h5.hopi-main-heading,
-#examScreen .stem .patient-chart h6.hopi-main-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h1.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5.hopi-main-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6.hopi-main-heading{
   display:block!important;
   margin:12px 0 6px 0!important;
   padding:0!important;
   font-weight:700!important;
   text-decoration:underline!important;
 }
-#examScreen .stem .patient-chart .hopi-main-heading:first-child,
-#examScreen .stem .patient-chart .chart-section:first-child > .hopi-main-heading:first-child,
-#examScreen .stem .patient-chart section:first-child > .hopi-main-heading:first-child{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart .chart-section:first-child > .hopi-main-heading:first-child,
+#examScreen :is(.stem,.lset-intro) .patient-chart section:first-child > .hopi-main-heading:first-child{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .hopi-history-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-history-heading{
   margin-top:12px!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line,
-#examScreen .stem .patient-chart h1.hopi-question-line,
-#examScreen .stem .patient-chart h2.hopi-question-line,
-#examScreen .stem .patient-chart h3.hopi-question-line,
-#examScreen .stem .patient-chart h4.hopi-question-line,
-#examScreen .stem .patient-chart h5.hopi-question-line,
-#examScreen .stem .patient-chart h6.hopi-question-line{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h1.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5.hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6.hopi-question-line{
   display:block!important;
   margin:12px 0 6px 0!important;
   padding:0!important;
   font-weight:400!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line .hopi-question-label,
-#examScreen .stem .patient-chart .hopi-question-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line .hopi-question-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-label{
   display:inline!important;
   margin:0!important;
   padding:0!important;
   font-weight:700!important;
   text-decoration:underline!important;
 }
-#examScreen .stem .patient-chart .hopi-reason-line{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-line{
   display:block!important;
   margin:10px 0 6px 0!important;
   padding:0!important;
   font-weight:400!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart .hopi-reason-line .hopi-reason-label,
-#examScreen .stem .patient-chart .hopi-reason-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-line .hopi-reason-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-label{
   display:inline!important;
   margin:0!important;
   padding:0!important;
   font-weight:700!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart .hopi-reason-label::before{content:none!important;}
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-label::before{content:none!important;}
 #statusRows .status-key,
 #statusRows .key,
 #statusRows li.status-key,
@@ -11059,7 +11099,7 @@ try{
   }
   function normalizeHopiLineLayoutV2212(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){ normalizeQuestionLine(chart); });
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){ normalizeQuestionLine(chart); });
       removeStatusKey();
     }catch(e){ console.warn('v22.12 HOPI line layout failed', e); }
   }
@@ -11098,17 +11138,17 @@ try{
 <style id="v22-13-hopi-invisible-table-borders-css">
 /* v22.13/A22.13: HOPI Physical Examination and Diagnostic Studies tables use invisible borders only.
    Scoped to patient-chart stems. Normal lab tables outside HOPI and answer-choice tables are untouched. */
-#examScreen .stem .patient-chart table.hopi-invisible-border-table,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table{
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table{
   border-color:transparent!important;
 }
-#examScreen .stem .patient-chart table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart table.hopi-invisible-border-table td,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table td,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table td{
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table td,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table td,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table td{
   border:1px solid transparent!important;
   border-color:transparent!important;
 }
@@ -11164,7 +11204,7 @@ try{
   }
   function normalizeHopiInvisibleTableBordersV2213(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         var current = '';
         Array.prototype.slice.call(chart.querySelectorAll('h1,h2,h3,h4,h5,h6,.hopi-main-heading,.chart-heading,.chart-main-heading,.chart-label,.chart-subheading,b,strong,p,div,span,table,.vitals-table,.stem-study-table')).forEach(function(el){
           if(el === chart) return;
@@ -11217,9 +11257,9 @@ try{
    - Normalize History heading bottom gap.
    - Keep Question: and Reason for Visit/Chief Concern: labels on the same line as their statements.
    Scoped to HOPI patient-chart stems only. */
-#examScreen .stem .patient-chart table.hopi-invisible-border-table,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table{
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table{
   display:table!important;
   margin:8px auto 12px auto!important;
   width:auto!important;
@@ -11228,12 +11268,12 @@ try{
   border-collapse:collapse!important;
   border-color:transparent!important;
 }
-#examScreen .stem .patient-chart table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart table.hopi-invisible-border-table td,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart .vitals-table.hopi-invisible-border-table td,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table th,
-#examScreen .stem .patient-chart .stem-study-table.hopi-invisible-border-table td{
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart table.hopi-invisible-border-table td,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart .vitals-table.hopi-invisible-border-table td,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table th,
+#examScreen :is(.stem,.lset-intro) .patient-chart .stem-study-table.hopi-invisible-border-table td{
   border:1px solid transparent!important;
   border-color:transparent!important;
   white-space:normal!important;
@@ -11241,23 +11281,23 @@ try{
   word-break:normal!important;
   vertical-align:top!important;
 }
-#examScreen .stem .patient-chart .hopi-history-heading,
-#examScreen .stem .patient-chart .hopi-main-heading.hopi-history-heading,
-#examScreen .stem .patient-chart h1.hopi-history-heading,
-#examScreen .stem .patient-chart h2.hopi-history-heading,
-#examScreen .stem .patient-chart h3.hopi-history-heading,
-#examScreen .stem .patient-chart h4.hopi-history-heading,
-#examScreen .stem .patient-chart h5.hopi-history-heading,
-#examScreen .stem .patient-chart h6.hopi-history-heading{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-main-heading.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h1.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h2.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h3.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h4.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h5.hopi-history-heading,
+#examScreen :is(.stem,.lset-intro) .patient-chart h6.hopi-history-heading{
   margin-bottom:4px!important;
 }
-#examScreen .stem .patient-chart .hopi-history-heading + .hopi-subheading-block,
-#examScreen .stem .patient-chart .hopi-history-heading + .hopi-reason-line,
-#examScreen .stem .patient-chart .hopi-history-heading + .hopi-question-line{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-history-heading + .hopi-subheading-block,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-history-heading + .hopi-reason-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-history-heading + .hopi-question-line{
   margin-top:0!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line,
-#examScreen .stem .patient-chart .hopi-reason-line{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-line{
   display:block!important;
   margin:10px 0 6px 0!important;
   padding:0!important;
@@ -11265,24 +11305,24 @@ try{
   text-decoration:none!important;
   white-space:normal!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line .hopi-question-label,
-#examScreen .stem .patient-chart .hopi-question-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line .hopi-question-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-label{
   display:inline!important;
   margin:0!important;
   padding:0!important;
   font-weight:700!important;
   text-decoration:underline!important;
 }
-#examScreen .stem .patient-chart .hopi-reason-line .hopi-reason-label,
-#examScreen .stem .patient-chart .hopi-reason-label{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-line .hopi-reason-label,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-label{
   display:inline!important;
   margin:0!important;
   padding:0!important;
   font-weight:700!important;
   text-decoration:none!important;
 }
-#examScreen .stem .patient-chart .hopi-question-line .hopi-subheading-block,
-#examScreen .stem .patient-chart .hopi-reason-line .hopi-subheading-block{
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-question-line .hopi-subheading-block,
+#examScreen :is(.stem,.lset-intro) .patient-chart .hopi-reason-line .hopi-subheading-block{
   display:inline!important;
   margin:0!important;
   padding:0!important;
@@ -11388,7 +11428,7 @@ try{
   }
   function normalizeHopiFinalLayoutV2214(root){
     try{
-      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen .stem .patient-chart')).forEach(function(chart){
+      Array.prototype.slice.call((root||document).querySelectorAll('#examScreen :is(.stem,.lset-intro) .patient-chart')).forEach(function(chart){
         normalizeHistorySpacing(chart);
         normalizeLabelLine(chart, 'Question:', 'hopi-question-label', 'hopi-question-line');
         normalizeLabelLine(chart, 'Reason for Visit/Chief Concern:', 'hopi-reason-label hopi-subheading-inline', 'hopi-reason-line');
@@ -11420,18 +11460,18 @@ try{
 </script>
 
 <!-- exam-simulator2 Google Drive progress backup + library recovery -->
-<script src="./js/sync-merge.js?v=85"></script>
-<script src="./js/sync-storage.js?v=85"></script>
-<script src="./js/progress-sync.js?v=85"></script>
-<script src="./js/library-backup.js?v=85"></script>
-<script src="./js/qid-settings.js?v=85"></script>
-<script src="./js/sync3-core.js?v=85"></script>
-<script src="./js/sync3-bridge.js?v=85"></script>
-<script src="./js/sync3-store.js?v=85"></script>
-<script src="./js/sync3-drive.js?v=85"></script>
-<script src="./js/sync3-sync.js?v=85"></script>
-<script src="./js/sync3-migrate.js?v=85"></script>
-<script src="./js/sync3-boot.js?v=85"></script>
+<script src="./js/sync-merge.js?v=86"></script>
+<script src="./js/sync-storage.js?v=86"></script>
+<script src="./js/progress-sync.js?v=86"></script>
+<script src="./js/library-backup.js?v=86"></script>
+<script src="./js/qid-settings.js?v=86"></script>
+<script src="./js/sync3-core.js?v=86"></script>
+<script src="./js/sync3-bridge.js?v=86"></script>
+<script src="./js/sync3-store.js?v=86"></script>
+<script src="./js/sync3-drive.js?v=86"></script>
+<script src="./js/sync3-sync.js?v=86"></script>
+<script src="./js/sync3-migrate.js?v=86"></script>
+<script src="./js/sync3-boot.js?v=86"></script>
 
 
 <style id="exam-sim-cloud2-ui-polish">
@@ -11760,6 +11800,11 @@ try{
 <script>
 (function(){const menu=document.getElementById('menu'),toggle=document.getElementById('themeToggle');if(!menu||!toggle)return;const key='step-simulator-ipad-menu-theme';function apply(theme){const dark=theme==='dark';menu.classList.toggle('theme-dark',dark);toggle.setAttribute('aria-pressed',String(dark));toggle.querySelector('.theme-toggle-icon').textContent=dark?'☀':'☾';toggle.querySelector('.theme-toggle-label').textContent=dark?'Light mode':'Dark mode';}let saved='light';try{saved=localStorage.getItem(key)||'light';}catch(e){}apply(saved==='dark'?'dark':'light');toggle.addEventListener('click',()=>{const next=menu.classList.contains('theme-dark')?'light':'dark';apply(next);try{localStorage.setItem(key,next);}catch(e){}});})();
 </script>
+<style id="hopi-legacy-dark-css">
+/* HOPI charts (stem and linked-set intro) in dark mode where the NBME look is off (narrow windows): light text, no white boxes; yellow highlights keep dark text. */
+:root:not([data-tu-exam="modern"]):not([data-tun]) #examScreen#examScreen#examScreen:is(.exam-dark,.reverse) :is(#stem,.lset-intro) .patient-chart,
+:root:not([data-tu-exam="modern"]):not([data-tun]) #examScreen#examScreen#examScreen:is(.exam-dark,.reverse) :is(#stem,.lset-intro) .patient-chart *:not(.v15-highlight,[data-v15-highlight-id],mark,.v15-highlight *,[data-v15-highlight-id] *,mark *){background-color:transparent!important;color:#edf6fb!important}
+</style>
 <style id="exam-dark-contrast-fixes">
   /* Stem lab tables outside patient charts (q.labs, raw HTML) keep their white background otherwise, under light dark-mode text. */
   #examScreen.exam-dark #stem table:not(.patient-chart *),#examScreen.exam-dark #stem thead:not(.patient-chart *),#examScreen.exam-dark #stem tbody:not(.patient-chart *),#examScreen.exam-dark #stem tr:not(.patient-chart *),#examScreen.exam-dark #stem th:not(.patient-chart *),#examScreen.exam-dark #stem td:not(.patient-chart *),#examScreen.exam-dark #stem .stem-lab-block:not(.patient-chart *){background:transparent!important;color:inherit!important}
@@ -11910,10 +11955,10 @@ try{
   #menu.theme-dark .v10-breakdown span{color:#b8d2df!important}
   #menu.theme-dark .v9-retbox{background:#4a3b20!important;border-color:#a98a46!important;color:#fff1bd!important}
 </style>
-<script src="./bulk-import.js?v=85"></script>
-<script src="./exam-notes.js?v=85"></script>
-<script src="./app-update.js?v=85"></script>
-<script src="./js/form-updates.js?v=85"></script>
+<script src="./bulk-import.js?v=86"></script>
+<script src="./exam-notes.js?v=86"></script>
+<script src="./app-update.js?v=86"></script>
+<script src="./js/form-updates.js?v=86"></script>
 <script id="a23-phase-b-start-engine">
 /* A23 Phase B: the start dialog can run any chosen set of blocks in one sitting, and can give a fixed break after
    each block instead of one shared break bank. Both are opt-in; "Start All Blocks", "Start Selected Block" and the
@@ -12340,16 +12385,16 @@ html body #examScreen.exam-dark .qbank-body[data-panel-mode] .exp-section.exp-co
   };
 })();
 </script>
-<script src="./item-code.js?v=85"></script>
-<script src="./nav-delay.js?v=85"></script>
-<script src="./thunder-ui.js?v=85"></script>
-<script src="./rapid-review.js?v=85"></script>
-<script src="./shadow-logger.js?v=85"></script>
-<script src="./analysis.js?v=85"></script>
-<script src="./qbanks.js?v=85"></script>
-<script src="./choice-epc.js?v=85"></script>
-<script src="./library-simple.js?v=85"></script>
-<script src="./revision-book.js?v=85"></script>
-<script src="./block-review.js?v=85"></script>
+<script src="./item-code.js?v=86"></script>
+<script src="./nav-delay.js?v=86"></script>
+<script src="./thunder-ui.js?v=86"></script>
+<script src="./rapid-review.js?v=86"></script>
+<script src="./shadow-logger.js?v=86"></script>
+<script src="./analysis.js?v=86"></script>
+<script src="./qbanks.js?v=86"></script>
+<script src="./choice-epc.js?v=86"></script>
+<script src="./library-simple.js?v=86"></script>
+<script src="./revision-book.js?v=86"></script>
+<script src="./block-review.js?v=86"></script>
 </body>
 </html>
